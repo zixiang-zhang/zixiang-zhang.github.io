@@ -48,6 +48,7 @@
   var bgController = null;
   var heroGraphController = null;
   var gnnController = null;
+  var gnnEncoderController = null;
   var aiAssistantController = null;
 
   /* ========================================================================
@@ -2229,6 +2230,35 @@
       gnnController = Z.canvas.initGNNPlayground();
     }
 
+    if (Z.gnnEncoder) {
+      gnnEncoderController = Z.gnnEncoder.init();
+    }
+
+    // Wire Dual-Mode GNN Lab Tabs (Encoder X-Ray <-> Macro Diffusion Sandbox)
+    var gnnModeTabs = document.querySelectorAll("#gnn-mode-tabs .gnn-mode-tab");
+    var encoderPanel = document.getElementById("gnn-encoder-panel");
+    var sandboxPanel = document.getElementById("gnn-sandbox-panel");
+    gnnModeTabs.forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        var target = tab.getAttribute("data-tab");
+        gnnModeTabs.forEach(function (t) {
+          var isAct = t === tab;
+          t.classList.toggle("active", isAct);
+          t.setAttribute("aria-selected", String(isAct));
+        });
+        if (encoderPanel) encoderPanel.hidden = target !== "encoder";
+        if (sandboxPanel) sandboxPanel.hidden = target !== "sandbox";
+        if (Z.audio) Z.audio.playClick();
+        requestAnimationFrame(function () {
+          if (target === "encoder" && gnnEncoderController && gnnEncoderController.resize) {
+            gnnEncoderController.resize();
+          } else {
+            window.dispatchEvent(new Event("resize"));
+          }
+        });
+      });
+    });
+
     initBentoStudio();
     initArticlesArchive();
     initReaderAndComposer();
@@ -2253,7 +2283,9 @@
           if (btn) btn.click();
         },
         stepGnn: function () {
-          if (gnnController) gnnController.step();
+          var encPanel = document.getElementById("gnn-encoder-panel");
+          if (encPanel && !encPanel.hidden && gnnEncoderController) gnnEncoderController.step();
+          else if (gnnController) gnnController.step();
         },
         toggleOverdrive: function () {
           if (window.ZBlog._setOverdrive) window.ZBlog._setOverdrive(!state.overdrive);

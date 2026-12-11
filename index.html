@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Serif+SC:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="css/style.css?v=20261211m">
+  <link rel="stylesheet" href="css/style.css?v=20261211n">
 
   <!-- Prevent theme flash on load -->
   <script>
@@ -886,15 +886,105 @@
         <div class="section-kicker">
           <span class="kicker-num">03</span>
           <span class="kicker-line"></span>
-          <span class="mono-text">INTERACTIVE GNN PLAYGROUND</span>
+          <span class="mono-text">INTERACTIVE GNN ENCODER &amp; PLAYGROUND</span>
         </div>
-        <h2 class="section-title">图神经网络 · 消息传递实时沙盒</h2>
-        <p class="section-subtitle">
-          把抽象的 GNN 公式 <code>hᵢ⁽ᵏ⁺¹⁾ = σ(Σⱼ∈𝒩(ᵢ) wᵢⱼ hⱼ⁽ᵏ⁾)</code> 变成可触摸的动态光影实验：点击空白添加节点、拖拽拓扑、点击节点注入能量，并亲眼观察特征扩散与过平滑现象！
-        </p>
+        <div class="section-head-split">
+          <div>
+            <h2 class="section-title">GNN 编码器透视室 &amp; 消息传递沙盒</h2>
+            <p class="section-subtitle">
+              彻底看懂编码器内部到底怎么执行 <code>H⁽ᵏ⁺¹⁾ = ReLU( D̃⁻¹Ã · H⁽ᵏ⁾ · W⁽ᵏ⁾ )</code>：输入什么矩阵、邻居向量怎么聚合、乘权重矩阵 W 和 ReLU 后输出什么，以及这些向量最终拿来干嘛！
+            </p>
+          </div>
+
+          <!-- Dual-Mode Switcher inside GNN Lab -->
+          <div class="gnn-mode-tabs" id="gnn-mode-tabs" role="tablist" aria-label="GNN 实验室模式切换">
+            <button type="button" class="gnn-mode-tab active" data-tab="encoder" role="tab" aria-selected="true">🔬 编码器内部解剖</button>
+            <button type="button" class="gnn-mode-tab" data-tab="sandbox" role="tab" aria-selected="false">🌌 全图扩散沙盒</button>
+          </div>
+        </div>
       </div>
 
-      <div class="gnn-lab-shell spotlight-card reveal-up">
+      <!-- ===== MODE 1: GNN ENCODER X-RAY VISUALIZER (NEW!) ===== -->
+      <div class="gnn-lab-shell gnn-encoder-shell spotlight-card reveal-up" id="gnn-encoder-panel">
+        <!-- Pipeline Stage Stepper & Action Controls -->
+        <div class="enc-topbar">
+          <div class="enc-stepper" id="enc-stepper" role="tablist" aria-label="编码器执行步骤">
+            <button type="button" class="enc-step-pill active" data-stage="0"><span>①</span> 输入 X, A</button>
+            <span class="enc-arrow" aria-hidden="true">→</span>
+            <button type="button" class="enc-step-pill" data-stage="1"><span>②</span> 邻居聚合</button>
+            <span class="enc-arrow" aria-hidden="true">→</span>
+            <button type="button" class="enc-step-pill" data-stage="2"><span>③</span> 乘权重 W</button>
+            <span class="enc-arrow" aria-hidden="true">→</span>
+            <button type="button" class="enc-step-pill" data-stage="3"><span>④</span> ReLU 输出</button>
+            <span class="enc-arrow" aria-hidden="true">→</span>
+            <button type="button" class="enc-step-pill" data-stage="4"><span>⑤</span> 下游应用</button>
+          </div>
+
+          <div class="enc-controls">
+            <button type="button" class="btn-primary compact magnetic" id="enc-play-btn" data-cursor="PLAY">
+              <span>▶ 慢动作逐步演示</span>
+            </button>
+            <button type="button" class="btn-glass compact magnetic" id="enc-commit-layer-btn" title="把当前整张图推进到下一层编码表示">
+              <span>⏭ 完成第 <strong id="enc-next-layer-num">1</strong> 层编码</span>
+            </button>
+            <button type="button" class="btn-glass compact" id="enc-shuffle-w-btn" title="随机生成新的 4×4 可学习权重矩阵 W">
+              <span>🎲 换权重 W</span>
+            </button>
+            <button type="button" class="btn-ghost compact" id="enc-reset-btn">↺ 重置</button>
+          </div>
+        </div>
+
+        <!-- Plain-Language Live Explanation Strip -->
+        <div class="enc-explain-banner" id="enc-explain-banner">
+          <span class="enc-layer-tag mono-text" id="enc-layer-badge">LAYER 0 → 1</span>
+          <p id="enc-explain-text">加载中...</p>
+        </div>
+
+        <!-- Split Workspace: Left Graph + Adjacency Matrix | Right Numerical Computation X-Ray -->
+        <div class="enc-workspace">
+          <!-- Left: Interactive Graph & Live Adjacency Matrix A -->
+          <div class="enc-left-col">
+            <div class="enc-subcard">
+              <div class="enc-card-head">
+                <span class="mono-text">INPUT GRAPH G = (V, E) · 点击任意节点解剖它</span>
+                <span class="enc-target-pill" id="enc-target-pill">聚焦：v0 GNN论文</span>
+              </div>
+              <div class="enc-canvas-wrap" data-cursor="PICK">
+                <canvas id="enc-graph-canvas"></canvas>
+              </div>
+              <div class="enc-legend-row">
+                <span><i class="lg-dot target"></i> 当前目标节点 vᵢ</span>
+                <span><i class="lg-dot nbr"></i> 1跳邻居 𝒩(i)（发消息）</span>
+                <span><i class="lg-dot other"></i> 非邻居（本层不参与）</span>
+              </div>
+            </div>
+
+            <!-- Live Adjacency Matrix A Heatmap -->
+            <div class="enc-subcard enc-adj-card">
+              <div class="enc-card-head">
+                <span class="mono-text">邻接矩阵 Ã = A + I（高亮行 = 谁给 vᵢ 发消息）</span>
+                <span class="mono-muted" id="enc-nbr-summary">含自环共 5 个输入源</span>
+              </div>
+              <div class="enc-adj-grid" id="enc-adj-grid" aria-label="带自环的邻接矩阵"></div>
+            </div>
+          </div>
+
+          <!-- Right: Live 4-Stage Numerical Math & Downstream Task Inspector -->
+          <div class="enc-right-col">
+            <div class="enc-inspector-stage" id="enc-inspector-stage">
+              <!-- Dynamically rendered per active stage (0..4) by js/gnn-encoder.js -->
+            </div>
+
+            <!-- Compact Always-Visible Pipeline Summary Bar (Input -> Agg -> W -> ReLU -> Embedding) -->
+            <div class="enc-flow-strip" id="enc-flow-strip">
+              <!-- Live mini vector snapshots of all 4 stages side-by-side -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== MODE 2: FULL-GRAPH MACRO DIFFUSION SANDBOX (EXISTING!) ===== -->
+      <div class="gnn-lab-shell spotlight-card reveal-up" id="gnn-sandbox-panel" hidden>
         <div class="gnn-toolbar">
           <div class="gnn-presets" role="group" aria-label="图结构预设">
             <button class="preset-btn active" data-preset="smallworld" type="button">星云社群</button>
@@ -1332,7 +1422,8 @@ def message_passing(node_feats, adj):
   <script defer src="js/markdown.js?v=20261211k"></script>
   <script defer src="js/audio.js?v=20261211d"></script>
   <script defer src="js/graph-canvas.js?v=20261211g"></script>
+  <script defer src="js/gnn-encoder.js?v=20261211n"></script>
   <script defer src="js/ai-assistant.js?v=20261211j"></script>
-  <script defer src="js/main.js?v=20261211m"></script>
+  <script defer src="js/main.js?v=20261211n"></script>
 </body>
 </html>
