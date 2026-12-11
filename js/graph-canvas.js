@@ -692,8 +692,8 @@ window.ZBlog = window.ZBlog || {};
 
       if (window.ZBlog.audio) window.ZBlog.audio.playPulse();
 
-      // Apply aggregation once packets have mostly arrived (~1s at 1x,
-      // packets take ~1.4s end to end). Node colors then lerp smoothly
+      // Apply aggregation once packets have mostly arrived (~2s at 1x,
+      // packets take ~2.8s end to end). Node colors then lerp smoothly
       // toward the aggregated feature instead of snapping in one frame.
       setTimeout(function () {
         if (gen !== generation) return; // preset/reset happened meanwhile
@@ -718,11 +718,11 @@ window.ZBlog = window.ZBlog || {};
           var avgG = sumG / neighbors.length;
           var avgB = sumB / neighbors.length;
 
-          // Self-loop 0.6 + neighbor aggregation 0.4 (gentler oversmoothing)
+          // Self-loop 0.7 + neighbor aggregation 0.3 (gentler oversmoothing)
           return [
-            cur[0] * 0.6 + avgR * 0.4,
-            cur[1] * 0.6 + avgG * 0.4,
-            cur[2] * 0.6 + avgB * 0.4
+            cur[0] * 0.7 + avgR * 0.3,
+            cur[1] * 0.7 + avgG * 0.3,
+            cur[2] * 0.7 + avgB * 0.3
           ];
         });
 
@@ -732,7 +732,7 @@ window.ZBlog = window.ZBlog || {};
         });
         layerCount++;
         updateHUD();
-      }, 1000 / speedFactor);
+      }, 2000 / speedFactor);
     }
 
     function injectSignal(nodeIndex) {
@@ -813,8 +813,8 @@ window.ZBlog = window.ZBlog || {};
       });
     }
     function startAutoTimer() {
-      // One layer every ~2.6s at 1x, so each propagation can be watched.
-      autoTimer = setInterval(runMessagePassingStep, 2600 / speedFactor);
+      // One layer every ~5.2s at 1x, so each propagation can be watched.
+      autoTimer = setInterval(runMessagePassingStep, 5200 / speedFactor);
     }
 
     if (autoBtn) {
@@ -896,10 +896,10 @@ window.ZBlog = window.ZBlog || {};
         ctx.stroke();
       }
 
-      // Update & draw flying feature packets (~1.4s end to end at 1x)
+      // Update & draw flying feature packets (~2.8s end to end at 1x)
       for (var s = signals.length - 1; s >= 0; s--) {
         var sg = signals[s];
-        sg.t += 0.012 * speedFactor;
+        sg.t += 0.006 * speedFactor;
         if (sg.t >= 1) {
           signals.splice(s, 1);
           continue;
@@ -922,7 +922,7 @@ window.ZBlog = window.ZBlog || {};
       for (var n = 0; n < nodes.length; n++) {
         var tn = nodes[n];
         if (!tn.targetFeat) continue;
-        var ease = Math.min(1, 0.045 * speedFactor);
+        var ease = Math.min(1, 0.025 * speedFactor);
         for (var ch = 0; ch < 3; ch++) {
           var diff = tn.targetFeat[ch] - tn.feat[ch];
           if (Math.abs(diff) > 0.4) {
