@@ -18,7 +18,7 @@ window.ZBlog.SITE_CONFIG = {
 // AI 网页助手公开配置（切勿在此处直接填写 sk- 开头的明文 API Key！）
 // 部署 worker/deepseek-proxy.js 到 Cloudflare Workers 后，把 Worker URL 填到 proxyUrl 即可让全站访客安全使用 DeepSeek
 window.ZBlog.AI_CONFIG = {
-  proxyUrl: "",
+  proxyUrl: "https://zixiang-ai.zixiang-zhang2003.workers.dev",
   defaultModel: "deepseek-chat"
 };
 
