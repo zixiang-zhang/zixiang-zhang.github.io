@@ -4273,6 +4273,37 @@ html[data-theme="light"] .bot-shades {
   font-weight: 600;
 }
 
+/* Vector Architecture Diagrams inside Articles */
+.md-diagram-figure {
+  margin: 26px 0;
+  padding: 18px 16px 14px;
+  border-radius: 18px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.md-diagram-canvas {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.md-diagram-canvas svg {
+  display: block;
+  width: 100%;
+  min-width: 520px;
+  height: auto;
+  font-family: var(--font-sans);
+}
+
+.md-diagram-caption {
+  margin-top: 12px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
 /* Sticky TOC */
 .toc-sticky {
   position: sticky;

@@ -47,6 +47,266 @@ window.ZBlog.MOTTOS = [
 
 window.ZBlog.POSTS = [
   {
+    id: "06",
+    slug: "github-pages-cloudflare-worker-ai-proxy-guide",
+    title: "保姆级图文教程：如何零成本给静态博客接入 DeepSeek AI 助手（全员可用且绝不泄露 API Key）",
+    date: "2026-12-11",
+    category: "建站部署",
+    readTime: "9 分钟阅读",
+    tags: ["Cloudflare Workers", "DeepSeek", "GitHub Pages", "安全架构", "AI Agent"],
+    coverGradient: "linear-gradient(135deg, #0ea5e9 0%, #6366f1 48%, #10b981 100%)",
+    coverMotif: "network",
+    initialClaps: 18,
+    excerpt: "静态博客没有后端服务器，怎么做到「所有人打开就能直接和 AI 聊天，但按破 F12 也偷不到我的 API Key」？从餐厅前厅/后厨原理讲起，附 4 张高清架构图、完整中转代码与避坑清单。",
+    content: `## 一、先想明白痛点：为什么不能把 API Key 直接写进静态网页？
+
+当你用 GitHub Pages 搭好个人博客后，很自然会冒出一个超酷的想法：**能不能在网页角落放一个 AI 问答助手，让每个点进来的访客都能直接和 DeepSeek 聊天？**
+
+但紧接着你就会撞上一堵经典的安全墙：
+- GitHub Pages 是**纯静态托管**，你写的 \`index.html\`、\`style.css\` 和 \`main.js\` 都会原封不动地**下载到访客自己的浏览器里执行**，就像大街上派发的纸质传单。
+- 如果你图省事，把 \`sk-xxxx\` 直接写死在前端 JS 里：
+  1. 任何访客按一下键盘 **\`F12\` → Network（网络）**，1 秒就能把你的明文 Key 完整复制走；
+  2. GitHub 公开仓库每天都有无数自动化爬虫扫描 \`sk-\` 字符串，几分钟内就能把你的账户余额刷得一干二净。
+
+那有没有办法做到**「不用买服务器花冤枉钱、全世界访客点进来免配置就能聊、同时谁也看不到我的 API Key」**？
+
+答案是：**完全可以！** 业界个人开发者最经典的解法，就是在「静态博客」和「DeepSeek 官方」中间，免费架一层 **Cloudflare Workers 无服务器中转代理（Serverless Proxy）**。
+
+:::diagram key-isolation
+
+---
+
+## 二、小白也能秒懂的核心原理：为什么别人真的拿不到 Key？
+
+刚开始接触这个方案时，最容易产生一个灵魂拷问：
+
+> **「不对啊，Cloudflare 中转层从保险柜拿出 Key 去调 DeepSeek，再把结果传回网页——那传回的时候用户不也能拿到 Key 吗？是因为加了密吗？」**
+
+**太好的问题！** 答案其实特别朴素：**不是因为把 Key 加密后传给了浏览器，而是「代码跑在不同的电脑上 + 两条物理隔离的网络连接」，Key 从头到尾压根没离开过云端机房！**
+
+用**「餐厅前厅 vs 后厨」**打个比方，一秒彻底通透：
+
+- **访客浏览器 = 坐在前厅点菜的顾客**
+- **Cloudflare Worker = 餐厅后厨**（代码运行在 Cloudflare 全球机房服务器上，**绝不会被下载到顾客电脑里**）
+- **你的 \`DEEPSEEK_API_KEY\` = 锁在后厨里的祖传秘方调料罐**
+
+顾客把菜单（提问文字）递进后厨（**第 1 段连接**）；厨师在后厨里舀一勺秘方（带上 \`env.DEEPSEEK_API_KEY\`）把菜炒好（**第 2 段连接：Cloudflare 机房 ↔ DeepSeek 机房**）；最后端上餐桌给顾客的，**只有炒好的菜（AI 回复的纯文本）**——秘方罐子一直锁在后厨，根本没端上桌，顾客按破 \`F12\` 也只能看到第 1 段连接，绝对抓不到 Key！
+
+至于 Cloudflare 后台里让我们把 Key 设成 **\`Secret（加密）\`**，那是用来防「后台存储泄露」的：一旦加密保存，连你自己以后登录 Cloudflare 控制台都再也看不到明文，也不会被误传到 GitHub。
+
+:::diagram request-sequence
+
+---
+
+## 三、手把手 4 步实操：0 命令行，纯网页 3 分钟上线
+
+整个过程不需要买 VPS、不需要配 Linux、也不需要装任何本地工具，跟着下面这张操作地图点 4 步就能直接跑通：
+
+:::diagram cloudflare-steps
+
+### 第 1 步：在 Cloudflare 创建一个免费 Worker
+
+1. 登录 [Cloudflare Dashboard](https://dash.cloudflare.com/)（免费注册即可，无需绑信用卡）。
+2. 在左侧菜单栏找到 **\`Build\` → \`Compute\` → \`Workers & Pages\`**（新版 Cloudflare 后台把入口折叠在 Compute 下面了，如果没看到也可以直接按 \`Ctrl + K\` 搜 \`Workers\`）。
+3. 点击 **\`Create\`** → 选择 **\`Start with Hello World!\`**（或 **\`Create Worker\`**）。
+4. 给它起个好记的名字（例如 \`my-ai-proxy\`），系统会送你一个免费地址，形如 \`https://my-ai-proxy.你的子域.workers.dev\`，点右下角蓝色 **\`Deploy\`** 创建。
+
+### 第 2 步：粘贴安全中转代码（支持流式打字机 + 来源校验）
+
+创建完成后，点击 Worker 详情页右上角的 **\`</> Edit code\`**，把默认的 Hello World 代码全选清空，粘贴下面这份生产级精简代码，然后点击右上角 **\`Deploy\`** 保存：
+
+\`\`\`javascript
+// 允许访问的站点白名单（务必改成你自己的博客域名！）
+const ALLOWED_ORIGINS = [
+  "https://zixiang-zhang.github.io",
+  "http://localhost",
+  "http://127.0.0.1"
+];
+
+// 模型白名单：防止被滥用调用非预期的高价模型
+const ALLOWED_MODELS = new Set(["deepseek-chat", "deepseek-reasoner"]);
+
+function corsHeaders(origin) {
+  const allow = ALLOWED_ORIGINS.some((o) => origin && origin.startsWith(o))
+    ? origin
+    : ALLOWED_ORIGINS[0];
+  return {
+    "Access-Control-Allow-Origin": allow,
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type"
+  };
+}
+
+export default {
+  async fetch(request, env) {
+    const origin = request.headers.get("Origin") || "";
+    const headers = corsHeaders(origin);
+
+    // 1. 放行浏览器跨域预检请求 (CORS Preflight)
+    if (request.method === "OPTIONS") {
+      return new Response(null, { status: 204, headers });
+    }
+    if (request.method !== "POST") {
+      return new Response("Method Not Allowed", { status: 405, headers });
+    }
+
+    // 2. 拒绝来自其他第三方网站的盗链请求
+    const isAllowed = !origin || ALLOWED_ORIGINS.some((o) => origin.startsWith(o));
+    if (!isAllowed) {
+      return new Response(JSON.stringify({ error: "Forbidden origin" }), {
+        status: 403,
+        headers: { ...headers, "Content-Type": "application/json" }
+      });
+    }
+
+    if (!env.DEEPSEEK_API_KEY) {
+      return new Response(JSON.stringify({ error: "Missing DEEPSEEK_API_KEY secret" }), {
+        status: 500,
+        headers: { ...headers, "Content-Type": "application/json" }
+      });
+    }
+
+    try {
+      const body = await request.json();
+      // 3. 强约束请求载荷：限制模型、历史轮数和最大输出 Token
+      const model = ALLOWED_MODELS.has(body.model) ? body.model : "deepseek-chat";
+      const messages = Array.isArray(body.messages) ? body.messages.slice(-16) : [];
+      const maxTokens = Math.min(Number(body.max_tokens) || 1200, 1800);
+
+      // 4. 在云端机房悄悄注入加密 Secret，转发给写死的 DeepSeek 官方地址
+      const upstream = await fetch("https://api.deepseek.com/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: \`Bearer \${env.DEEPSEEK_API_KEY}\`
+        },
+        body: JSON.stringify({
+          model,
+          messages,
+          stream: body.stream !== false,
+          temperature: typeof body.temperature === "number" ? body.temperature : 0.7,
+          max_tokens: maxTokens
+        })
+      });
+
+      // 5. 零缓冲管道透传 SSE 流：边生成边打字，不占 Worker 内存
+      const outHeaders = new Headers(headers);
+      outHeaders.set("Content-Type", upstream.headers.get("Content-Type") || "text/event-stream; charset=utf-8");
+      outHeaders.set("Cache-Control", "no-cache");
+
+      return new Response(upstream.body, {
+        status: upstream.status,
+        headers: outHeaders
+      });
+    } catch (err) {
+      return new Response(JSON.stringify({ error: "Upstream request failed" }), {
+        status: 502,
+        headers: { ...headers, "Content-Type": "application/json" }
+      });
+    }
+  }
+};
+\`\`\`
+
+> [!TIP]
+> 注意第 5 步的 \`return new Response(upstream.body, ...)\`：我们直接把上游的 \`ReadableStream\` 管道透传给浏览器，而不是先 \`await upstream.text()\` 等全部生成完再返回——这既避免了大段回答导致超时，也能让前端实现丝滑的打字机流式输出（同时兼容 DeepSeek-R1 的 \`reasoning_content\` 深度思考流）。
+
+### 第 3 步：把 DeepSeek API Key 锁进加密 Secret
+
+> [!WARNING]
+> **新手最高频踩坑点**：别点到右上角头像里的「账号全局设置（Account settings）」！一定要进**当前这个 Worker 自己的详情页**里的 **\`Settings\`** 标签页！
+
+1. 点编辑器左上角返回到你的 Worker 详情页；
+2. 点击顶部标签栏里的 **\`Settings\`**（如果屏幕窄被折叠了，点最右边的 **\`>\`** 箭头展开）；
+3. 往下找到 **\`Variables and Secrets\`** → 点 **\`+ Add\`**：
+   - **Type（类型）**：务必选择 **\`Secret\`**（千万别选 Plaintext 明文！）
+   - **Variable name（变量名）**：严格填写 \`DEEPSEEK_API_KEY\`
+   - **Value（值）**：粘贴你从 DeepSeek 开放平台申请的 \`sk-...\` 密钥
+4. 点击 **\`Deploy\`** 保存生效。
+
+### 第 4 步：博客前端零密钥调用（完整流式解析示例）
+
+现在，你的 GitHub Pages 前端代码里**彻底不需要出现任何 Key**，直接请求刚才的 Worker 地址即可：
+
+\`\`\`javascript
+async function askDeepSeek(userQuestion, onDelta) {
+  const resp = await fetch("https://my-ai-proxy.你的子域.workers.dev", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    // 注意：这里不传任何 Authorization 头！Key 在 Cloudflare 后厨自动注入
+    body: JSON.stringify({
+      model: "deepseek-chat", // 换成 deepseek-reasoner 即开启 R1 推理
+      stream: true,
+      messages: [{ role: "user", content: userQuestion }]
+    })
+  });
+
+  const reader = resp.body.getReader();
+  const decoder = new TextDecoder("utf-8");
+  let buffer = "";
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const lines = buffer.split("\\n");
+    buffer = lines.pop() || "";
+
+    for (const line of lines) {
+      if (!line.startsWith("data:")) continue;
+      const payload = line.slice(5).trim();
+      if (!payload || payload === "[DONE]") continue;
+      const chunk = JSON.parse(payload);
+      const text = chunk.choices?.[0]?.delta?.content;
+      if (text) onDelta(text); // 逐字追加到界面上
+    }
+  }
+}
+\`\`\`
+
+### 如何亲眼验证 Key 真的没泄露？
+上线后打开你的博客，按 **\`F12\` → Network（网络）**，和网页助手聊一句，点开那条发往 \`workers.dev\` 的请求：
+- 看 **Request Headers / Payload**：只有你的提问内容，找不到任何 \`sk-\`；
+- 看 **Response**：只有 DeepSeek 返回的对话文字；
+- 如果你用其他网站的域名去请求同一个 Worker 地址，它会直接甩回 \`403 Forbidden\`！
+
+---
+
+## 四、大家最关心的问题：这套方案到底要不要花钱？
+
+把三个环节的账单摊开来看，其实透明得不能再透明：
+
+:::diagram cost-and-defense
+
+| 环节 | 负责的工作 | 费用 | 关键细节 |
+| --- | --- | --- | --- |
+| **GitHub Pages** | 托管博客 HTML / CSS / JS | **¥0（永久免费）** | 公开仓库免费提供全球 CDN 与 HTTPS 证书 |
+| **Cloudflare Workers** | 跑 70 行中转代码 + 存 1 条加密 Key | **¥0（永久免费）** | 官方 Free Plan 每天赠送 **100,000（十万）次请求**（每日 UTC 零点重置），不存数据库、不收存储费，超额仅暂缓服务**绝不自动扣费** |
+| **DeepSeek API** | 大模型实际推理消耗的 Token | **按量扣预充余额** | **唯一花钱的地方**。几元人民币就足够普通个人博客访客聊几千上万轮；预充值余额耗尽即自动停止，**没有欠费账单风险** |
+
+---
+
+## 五、进阶避坑清单（参考社区各路大神踩过的真坑）
+
+如果你希望这套小助手在流量变大后依然稳如磐石，这 4 条社区总结的实战经验非常值得收藏：
+
+1. **不要写成「开放代理（Open Proxy）」**  
+   千万别在 Worker 里让前端通过参数动态指定上游 URL（例如 \`?target=https://...\`），否则黑客会把你的 Worker 当成免费跳板去攻击别人，导致 Cloudflare 账号被封。**上游目标地址必须写死为 \`https://api.deepseek.com/chat/completions\`**。
+2. **认清 \`Origin\` 校验的边界（防君子，不防脚本）**  
+   校验 \`Origin\` 能 100% 拦住其他第三方网页在浏览器里跨域盗用你的接口，但如果有恶意攻击者用 Python / \`curl\` 直接手动伪造 \`Origin\` 请求头，单靠这一条是防不住的。
+   - **个人小博客最省心的兜底**：DeepSeek 账户只充小额（例如 5～10 元），配合代码里的 \`max_tokens\` 与历史轮数截断，损失天然封顶；
+   - **高流量站点进阶加固**：在前端接入免费的 **Cloudflare Turnstile**（无感人机验证），或在 Cloudflare 后台开启原生 **Workers Rate Limiting（按 IP 限流）** 与 **Cloudflare AI Gateway**（自带用量监控、缓存与成本控制）。
+3. **国内访问 \`*.workers.dev\` 不稳定怎么办？**  
+   Cloudflare 默认赠送的 \`*.workers.dev\` 子域名在大陆部分运营商网络下可能较慢甚至被阻断。如果你有自己的域名并托管在 Cloudflare DNS 下，在 Worker 的 **Settings → Domains & Routes** 中绑定一个自定义子域名（如 \`ai.你的域名.com\`），就能绕开 \`workers.dev\` 阻断、显著改善国内直连体验。
+4. **切勿把密钥提交到 Git 历史里**  
+   哪怕不小心提交了一次再删掉，旧的 Git Commit 历史里依然查得到！一旦密钥曾在代码或公开聊天中明文暴露，最稳妥的做法是立刻去 DeepSeek 控制台**撤销旧 Key 并重新生成一把**，然后更新进 Cloudflare 的 \`Secret\`。
+
+---
+
+> [!NOTE]
+> **你现在就可以现场体验这篇教程的成果！** 点击本页面左下角带 \`AI\` 徽章的小图机器人（GraphBot），它背后跑的就是刚刚这套完整的 **GitHub Pages + Cloudflare Workers + DeepSeek-V3 / R1** 零密钥暴露架构——试着问它问题，或者直接让它帮你切换白天模式吧！`
+  },
+  {
     id: "01",
     slug: "how-this-site-is-deployed",
     title: "第一篇文章：这个网站是怎么部署的",
