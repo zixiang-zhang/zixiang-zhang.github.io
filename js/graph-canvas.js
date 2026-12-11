@@ -251,7 +251,7 @@ window.ZBlog = window.ZBlog || {};
     resize();
     window.addEventListener("resize", resize);
 
-    function firePulseFrom(nodeId) {
+    function firePulseFrom(nodeId, silent) {
       var src = nodes[nodeId];
       if (!src) return;
       src.energy = 1.25;
@@ -266,7 +266,7 @@ window.ZBlog = window.ZBlog || {};
         clearTimeout(badge._t);
         badge._t = setTimeout(function () { badge.textContent = "ACTIVE"; }, 1100);
       }
-      if (window.ZBlog.audio) window.ZBlog.audio.playPulse();
+      if (!silent && window.ZBlog.audio) window.ZBlog.audio.playPulse();
     }
 
     function showInspector(node) {
@@ -511,7 +511,7 @@ window.ZBlog = window.ZBlog || {};
     // Subtle periodic autonomous pulse
     setInterval(function () {
       if (document.visibilityState === "visible" && packets.length === 0) {
-        firePulseFrom(Math.floor(Math.random() * nodes.length));
+        firePulseFrom(Math.floor(Math.random() * nodes.length), true); // ambient animation: no sound
       }
     }, 6500);
 

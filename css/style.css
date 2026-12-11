@@ -2153,7 +2153,8 @@ html[data-theme="dark"] .thumb-halo {
   inset: 0;
   padding: 18px;
   border-radius: 18px;
-  background: linear-gradient(155deg, rgba(56, 189, 248, 0.14), rgba(129, 140, 248, 0.12) 55%, var(--bg-card-solid) 100%);
+  background-color: var(--bg-card-solid);
+  background-image: linear-gradient(155deg, rgba(56, 189, 248, 0.14), rgba(129, 140, 248, 0.12) 55%, transparent 100%);
   border: 1px solid var(--border-strong);
   display: flex;
   flex-direction: column;
@@ -2176,6 +2177,11 @@ html[data-theme="dark"] .thumb-halo {
   z-index: 1;
   transform: translateY(19px) scale(0.9) rotate(-2deg);
   opacity: 0.42;
+}
+/* Cards behind the top one show only their edge, not their text */
+.motto-card-item[data-pos="1"] > *,
+.motto-card-item[data-pos="2"] > * {
+  opacity: 0;
 }
 .motto-card-item.is-flinging {
   transform: translate(120px, -28px) rotate(18deg) scale(0.92);
