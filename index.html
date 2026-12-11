@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zixiang 的个人博客</title>
+<meta name="description" content="Zixiang 的个人博客：记录学习、论文阅读与项目。">
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: -apple-system, "Segoe UI", "PingFang SC",
+    "Microsoft YaHei", sans-serif; line-height: 1.7;
+  }
+  header, main, footer { max-width: 760px; margin: 0 auto; padding: 0 20px; }
+  header { padding-top: 56px; }
+  h1 { font-size: 2rem; margin: 0 0 8px; }
+  .tagline { opacity: .75; margin: 0 0 32px; }
+  article {
+    border: 1px solid rgba(128,128,128,.35); border-radius: 12px;
+    padding: 20px 24px; margin-bottom: 20px;
+  }
+  article h2 { margin: 0 0 6px; font-size: 1.25rem; }
+  .date { opacity: .6; font-size: .9rem; margin: 0 0 10px; }
+  a { color: #2563eb; }
+  footer { padding: 24px 20px 48px; opacity: .65; font-size: .9rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Zixiang 的个人博客</h1>
+  <p class="tagline">记录学习、论文阅读与项目。把搞懂的东西写下来，把没搞懂的也写下来。</p>
+</header>
+<main>
+  <article>
+    <h2>第一篇文章：这个网站是怎么部署的</h2>
+    <p class="date">2026-12-11</p>
+    <p>这个页面只是一个 index.html 文件。部署的本质，就是把这个文件放到一台
+    任何人都能访问的服务器上，再给它一个好记的域名。静态网站不需要
+    VPS：GitHub Pages、Cloudflare Pages、Vercel 都能免费托管，
+    域名再通过 DNS 的 CNAME 记录指向托管服务给的地址即可。</p>
+  </article>
+  <article>
+    <h2>关于我</h2>
+    <p class="date">持续更新</p>
+    <p>在读学生，正在学 AI Agent、图神经网络和各种把论文读懂的方法。
+    GitHub：<a href="https://github.com/zixiang-zhang">zixiang-zhang</a></p>
+  </article>
+</main>
+<footer>© 2026 Zixiang · 用纯 HTML 手写，没有框架</footer>
+</body>
+</html>
