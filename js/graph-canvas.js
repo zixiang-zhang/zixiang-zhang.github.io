@@ -23,6 +23,10 @@ window.ZBlog = window.ZBlog || {};
     var width = 0, height = 0, dpr = 1;
     var nodes = [];
     var ripples = [];
+    var stars = [];
+    var meteors = [];
+    var nightAlpha = 0; // eases 0 (day) -> 1 (night) for sky elements
+    var nextMeteorAt = 0;
     var mouse = { x: -9999, y: -9999, active: false };
     var speedMultiplier = 1.0;
     var overdrive = false;
@@ -35,6 +39,22 @@ window.ZBlog = window.ZBlog || {};
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      var starCount = Math.min(190, Math.max(70, Math.floor((width * height) / 8500)));
+      if (stars.length !== starCount) {
+        stars = [];
+        var starColors = ["255,255,255", "186,225,255", "255,236,190", "203,213,255"];
+        for (var si = 0; si < starCount; si++) {
+          stars.push({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            r: 0.5 + Math.random() * 1.35,
+            color: starColors[si % starColors.length],
+            phase: Math.random() * Math.PI * 2,
+            twinkle: 0.6 + Math.random() * 1.8
+          });
+        }
+      }
 
       var count = Math.min(72, Math.max(28, Math.floor((width * height) / 23000)));
       if (nodes.length !== count) {
@@ -67,9 +87,108 @@ window.ZBlog = window.ZBlog || {};
       ripples.push({ x: e.clientX, y: e.clientY, r: 6, alpha: 0.5 });
     });
 
-    function frame() {
+    function drawNightSky(now) {
+      if (nightAlpha <= 0.01) return;
+      var t = now / 1000;
+
+      // Twinkling stars
+      for (var i = 0; i < stars.length; i++) {
+        var st = stars[i];
+        var tw = reducedMotion ? 0.75 : 0.55 + 0.45 * Math.sin(t * st.twinkle + st.phase);
+        ctx.beginPath();
+        ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(" + st.color + "," + (0.85 * tw * nightAlpha) + ")";
+        ctx.fill();
+        if (st.r > 1.45) { // sparkle cross on the brightest stars
+          var arm = st.r * 4.2 * tw;
+          ctx.strokeStyle = "rgba(" + st.color + "," + (0.35 * tw * nightAlpha) + ")";
+          ctx.lineWidth = 0.7;
+          ctx.beginPath();
+          ctx.moveTo(st.x - arm, st.y); ctx.lineTo(st.x + arm, st.y);
+          ctx.moveTo(st.x, st.y - arm); ctx.lineTo(st.x, st.y + arm);
+          ctx.stroke();
+        }
+      }
+
+      // Crescent moon, top-right, with soft halo
+      var mx = width - Math.max(84, width * 0.09);
+      var my = Math.max(96, height * 0.14);
+      var mr = Math.min(36, Math.max(24, width * 0.026));
+      var halo = ctx.createRadialGradient(mx, my, mr * 0.4, mx, my, mr * 3.4);
+      halo.addColorStop(0, "rgba(254, 243, 199," + (0.20 * nightAlpha) + ")");
+      halo.addColorStop(1, "rgba(254, 243, 199, 0)");
+      ctx.fillStyle = halo;
+      ctx.beginPath();
+      ctx.arc(mx, my, mr * 3.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.save();
+      ctx.globalAlpha = nightAlpha;
+      var moonGrad = ctx.createRadialGradient(mx - mr * 0.35, my - mr * 0.35, mr * 0.2, mx, my, mr * 1.15);
+      moonGrad.addColorStop(0, "#fffbeb");
+      moonGrad.addColorStop(0.7, "#fde68a");
+      moonGrad.addColorStop(1, "#f59e0b");
+      ctx.fillStyle = moonGrad;
+      ctx.beginPath();
+      ctx.arc(mx, my, mr, 0, Math.PI * 2);
+      ctx.fill();
+      // Carve the crescent
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.beginPath();
+      ctx.arc(mx + mr * 0.52, my - mr * 0.30, mr * 0.86, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Meteors
+      if (!reducedMotion && nightAlpha > 0.6 && now > nextMeteorAt && meteors.length < 3) {
+        var dir = Math.random() < 0.75 ? -1 : 1; // mostly fall to lower-left
+        meteors.push({
+          x: width * (0.25 + Math.random() * 0.7),
+          y: height * Math.random() * 0.32,
+          vx: dir * (7.5 + Math.random() * 4.5),
+          vy: 4.6 + Math.random() * 2.4,
+          life: 0,
+          maxLife: 55 + Math.random() * 35
+        });
+        nextMeteorAt = now + 2600 + Math.random() * 4200;
+      }
+      for (var m = meteors.length - 1; m >= 0; m--) {
+        var mt = meteors[m];
+        mt.life++;
+        mt.x += mt.vx;
+        mt.y += mt.vy;
+        var fade = Math.sin(Math.PI * Math.min(1, mt.life / mt.maxLife));
+        var tailX = mt.x - mt.vx * 13;
+        var tailY = mt.y - mt.vy * 13;
+        var grad = ctx.createLinearGradient(mt.x, mt.y, tailX, tailY);
+        grad.addColorStop(0, "rgba(255,255,255," + (0.95 * fade * nightAlpha) + ")");
+        grad.addColorStop(0.35, "rgba(125,211,252," + (0.55 * fade * nightAlpha) + ")");
+        grad.addColorStop(1, "rgba(125,211,252,0)");
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 2.1;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(mt.x, mt.y);
+        ctx.lineTo(tailX, tailY);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(mt.x, mt.y, 2.3, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(255,255,255," + (0.95 * fade * nightAlpha) + ")";
+        ctx.shadowColor = "rgba(125,211,252,0.9)";
+        ctx.shadowBlur = 12 * fade;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        if (mt.life >= mt.maxLife || mt.x < -220 || mt.x > width + 220 || mt.y > height + 80) {
+          meteors.splice(m, 1);
+        }
+      }
+    }
+
+    function frame(now) {
       ctx.clearRect(0, 0, width, height);
       var light = isLightTheme();
+      nightAlpha += ((light ? 0 : 1) - nightAlpha) * 0.035;
+      drawNightSky(now || performance.now());
       var mult = (overdrive ? 2.8 : 1.0) * speedMultiplier;
       var linkDist = overdrive ? 175 : 138;
 
