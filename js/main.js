@@ -623,54 +623,73 @@
       });
     }
 
-    // 5.4 Cartoon Spinning Vinyl — Real 24h Chill Radio (SomaFM) + Full-Song Jukebox (Audius)
+    // 5.4 Cartoon Spinning Vinyl — NetEase Chill Playlists + iTunes Global Search + 6 Verified 24h Radios + Draggable Seek Bar
     var playBtn = document.getElementById("ambient-play-btn");
     var prevBtn = document.getElementById("music-prev-btn");
     var nextBtn = document.getElementById("music-next-btn");
     var vinylDeck = document.getElementById("vinyl-deck");
     var vinylLabel = document.getElementById("vinyl-label");
     var statusTag = document.getElementById("synth-status-tag");
+    var seekRow = document.getElementById("music-seek-row");
+    var seekSlider = document.getElementById("music-seek");
+    var timeCurEl = document.getElementById("music-time-cur");
+    var timeDurEl = document.getElementById("music-time-dur");
     var volSlider = document.getElementById("ambient-volume");
     var volLabel = document.getElementById("ambient-vol-label");
     var vizCanvas = document.getElementById("synth-visualizer");
+
     var srcTabs = document.querySelectorAll("#music-source-tabs .music-src-tab");
-    var radioPanel = document.getElementById("music-radio-panel");
+    var playlistPanel = document.getElementById("music-playlist-panel");
     var jukeboxPanel = document.getElementById("music-jukebox-panel");
-    var stationBtns = document.querySelectorAll("#radio-station-grid .synth-mode-btn");
-    var npText = document.getElementById("np-text");
+    var radioPanel = document.getElementById("music-radio-panel");
+
+    var plTags = document.querySelectorAll("#playlist-tags .jb-tag");
+    var plList = document.getElementById("playlist-list");
+
     var jbForm = document.getElementById("jukebox-search-form");
     var jbInput = document.getElementById("jukebox-search-input");
     var jbTags = document.querySelectorAll("#jukebox-tags .jb-tag");
     var jbList = document.getElementById("jukebox-list");
 
+    var stationBtns = document.querySelectorAll("#radio-station-grid .synth-mode-btn");
+    var npText = document.getElementById("np-text");
+
+    // 6 live-verified ad-free major-CDN chill radios (Origin & Referer CORS-safe!)
     var STATIONS = [
-      { id: "fluid",         name: "🎧 Lo-Fi 节拍",  desc: "SomaFM · Fluid（无广告 Lo-Fi 器乐节拍）", url: "https://ice1.somafm.com/fluid-128-mp3" },
-      { id: "groovesalad",   name: "🥗 轻松律动",    desc: "SomaFM · Groove Salad（经典写代码轻松电台）", url: "https://ice1.somafm.com/groovesalad-128-mp3" },
-      { id: "folkfwd",       name: "🎸 温暖民谣",    desc: "SomaFM · Folk Forward（原声吉他与独立民谣）", url: "https://ice1.somafm.com/folkfwd-128-mp3" },
-      { id: "sonicuniverse", name: "🎷 爵士咖啡",    desc: "SomaFM · Sonic Universe（轻松现代爵士）", url: "https://ice1.somafm.com/sonicuniverse-128-mp3" },
-      { id: "lush",          name: "🌙 温柔女声",    desc: "SomaFM · Lush（舒缓柔美梦幻人声）", url: "https://ice1.somafm.com/lush-128-mp3" },
-      { id: "indiepop",      name: "✨ 独立流行",    desc: "SomaFM · Indie Pop Rocks（清新轻松流行）", url: "https://ice1.somafm.com/indiepop-128-mp3" }
+      { id: "rp_mellow",    name: "🌿 轻柔民谣", desc: "Radio Paradise Mellow（无广告 24h 轻柔民谣与放松金曲）", url: "https://stream.radioparadise.com/mellow-192" },
+      { id: "classic_calm", name: "🎹 舒缓钢琴", desc: "Classic FM Calm（英国经典轻缓钢琴与学习古典）", url: "https://media-ssl.musicradio.com/ClassicFMCalmMP3" },
+      { id: "smooth_chill", name: "🌊 轻松律动", desc: "Smooth Chill（伦敦 24h 轻电音与驰放氛围台）", url: "https://media-ssl.musicradio.com/ChillMP3" },
+      { id: "fip_jazz",     name: "🎷 巴黎爵士", desc: "Radio France FIP Jazz（法国国营无广告爵士咖啡）", url: "https://icecast.radiofrance.fr/fipjazz-midfi.mp3" },
+      { id: "fip_electro",  name: "🎧 迷幻轻电", desc: "Radio France FIP Electro（法国无广告氛围电子节拍）", url: "https://icecast.radiofrance.fr/fipelectro-midfi.mp3" },
+      { id: "smooth_relax", name: "☕ 慵懒放松", desc: "Smooth Relax（温暖人声与午后轻松歌单）", url: "https://media-ssl.musicradio.com/SmoothRelaxMP3" }
     ];
 
     var musicState = {
-      source: "radio",       // radio | jukebox
+      activeTab: "playlist",   // playlist | search | radio (visible tab)
+      activeKind: "playlist",  // playlist | search | radio (currently playing source)
       stationIdx: 0,
-      tracks: [],
-      trackIdx: -1,
-      jukeboxLoaded: false,
+      playlistId: "3136952023",
+      playlistTracks: [],
+      playlistIdx: -1,
+      playlistCache: {},
+      searchTracks: [],
+      searchIdx: -1,
+      searchLoaded: false,
       nowPlayingTitle: "",
-      npTimer: null
+      isSeeking: false,
+      lastDuration: 0,
+      consecutiveErrors: 0
     };
 
     function formatDur(sec) {
-      var s = Math.max(0, Math.round(Number(sec) || 0));
+      var s = Math.max(0, Math.floor(Number(sec) || 0));
       return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
     }
 
     function setVinylArtwork(imgUrl) {
       if (!vinylLabel) return;
       if (imgUrl) {
-        vinylLabel.style.backgroundImage = "url(" + imgUrl + ")";
+        vinylLabel.style.backgroundImage = 'url("' + String(imgUrl).replace(/"/g, '\\"') + '")';
         vinylLabel.innerHTML = "";
       } else {
         vinylLabel.style.backgroundImage = "";
@@ -678,104 +697,165 @@
       }
     }
 
-    function fetchSomaNowPlaying(stationId) {
-      fetch("https://somafm.com/songs/" + stationId + ".json")
-        .then(function (r) { return r.json(); })
-        .then(function (data) {
-          var song = data && data.songs && data.songs[0];
-          if (!song) return;
-          var st = STATIONS[musicState.stationIdx];
-          if (!st || st.id !== stationId || musicState.source !== "radio") return;
-          var label = song.title + " — " + song.artist;
-          musicState.nowPlayingTitle = label;
-          if (npText) npText.textContent = "正在播放：" + label;
-          if (statusTag && Z.audio && Z.audio.isPlaying()) statusTag.textContent = label;
-        })
-        .catch(function () {});
+    function updateSeekUI(cur, dur, seekable) {
+      if (!seekSlider || !seekRow) return;
+      var isLive = musicState.activeKind === "radio";
+      seekRow.classList.toggle("is-live", isLive);
+      if (isLive) {
+        seekSlider.disabled = true;
+        seekSlider.value = 1000;
+        seekSlider.style.setProperty("--seek-pct", "100%");
+        seekRow.title = "实时电台直播流不支持快进，切到「免费歌单」或「全网搜歌」即可自由拖动进度条";
+        if (timeCurEl) timeCurEl.textContent = formatDur(cur);
+        if (timeDurEl) timeDurEl.textContent = "LIVE";
+        return;
+      }
+
+      seekRow.title = seekable ? "拖动或点击进度条可自由跳转播放位置" : "播放歌曲后可自由拖动进度条";
+      musicState.lastDuration = seekable ? dur : 0;
+      seekSlider.disabled = !seekable;
+      if (musicState.isSeeking) return;
+
+      var pct = seekable && dur > 0 ? Math.max(0, Math.min(100, (cur / dur) * 100)) : 0;
+      seekSlider.value = String(Math.round(pct * 10));
+      seekSlider.style.setProperty("--seek-pct", pct.toFixed(2) + "%");
+      if (timeCurEl) timeCurEl.textContent = formatDur(cur);
+      if (timeDurEl) timeDurEl.textContent = seekable ? formatDur(dur) : "0:00";
+    }
+
+    function renderTrackList(container, tracks, kind, activeIdx) {
+      if (!container) return;
+      if (!tracks.length) {
+        container.innerHTML = '<div class="jb-empty mono-muted">没找到相关歌曲，换个歌名或标签试试 ✨</div>';
+        return;
+      }
+      container.innerHTML = "";
+      tracks.forEach(function (tr, i) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        var isCur = musicState.activeKind === kind && activeIdx === i;
+        btn.className = "jb-track" + (isCur ? " active" : "");
+        btn.innerHTML =
+          '<span class="jb-track-main">' +
+            '<span class="jb-track-title">' + escapeText(tr.title) + "</span>" +
+            '<span class="jb-track-artist">' + escapeText(tr.artist) + "</span>" +
+          "</span>" +
+          '<span class="jb-track-dur">' + escapeText(tr.badge || "完整") + "</span>";
+        btn.addEventListener("click", function () {
+          playTrack(kind, i);
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function refreshAllLists() {
+      renderTrackList(plList, musicState.playlistTracks, "playlist", musicState.playlistIdx);
+      if (musicState.searchLoaded) {
+        renderTrackList(jbList, musicState.searchTracks, "search", musicState.searchIdx);
+      }
+    }
+
+    function playTrack(kind, idx) {
+      var list = kind === "playlist" ? musicState.playlistTracks : musicState.searchTracks;
+      if (!list.length) return;
+      var safeIdx = (idx + list.length) % list.length;
+      musicState.activeKind = kind;
+      if (kind === "playlist") {
+        musicState.playlistIdx = safeIdx;
+      } else {
+        musicState.searchIdx = safeIdx;
+      }
+      var tr = list[safeIdx];
+      setVinylArtwork(tr.artwork || "");
+      musicState.nowPlayingTitle = tr.title + " — " + tr.artist;
+      updateSeekUI(0, 0, false);
+      if (statusTag) statusTag.textContent = "加载中：" + tr.title;
+      if (Z.audio) Z.audio.playStream(tr.streamUrl);
+      refreshAllLists();
     }
 
     function playStation(idx) {
-      musicState.source = "radio";
+      musicState.activeKind = "radio";
       musicState.stationIdx = (idx + STATIONS.length) % STATIONS.length;
       var st = STATIONS[musicState.stationIdx];
       stationBtns.forEach(function (b) {
         b.classList.toggle("active", b.getAttribute("data-station") === st.id);
       });
       setVinylArtwork("");
+      musicState.nowPlayingTitle = st.name + " · 24h 直播";
+      updateSeekUI(0, 0, false);
       if (npText) npText.textContent = st.desc;
       if (statusTag) statusTag.textContent = "正在连接 " + st.name + "...";
       if (Z.audio) Z.audio.playStream(st.url);
-      fetchSomaNowPlaying(st.id);
-      clearInterval(musicState.npTimer);
-      musicState.npTimer = setInterval(function () {
-        if (musicState.source === "radio" && Z.audio && Z.audio.isPlaying()) {
-          fetchSomaNowPlaying(STATIONS[musicState.stationIdx].id);
-        }
-      }, 45000);
+      refreshAllLists();
     }
 
-    function renderJukeboxTracks() {
-      if (!jbList) return;
-      if (!musicState.tracks.length) {
-        jbList.innerHTML = '<div class="jb-empty mono-muted">没找到相关歌曲，换个英文关键词如 lofi / piano / jazz 试试 ✨</div>';
+    function loadNeteasePlaylist(pid, autoPlayFirst) {
+      if (!plList) return;
+      musicState.playlistId = pid;
+      if (musicState.playlistCache[pid]) {
+        musicState.playlistTracks = musicState.playlistCache[pid];
+        musicState.playlistIdx = -1;
+        renderTrackList(plList, musicState.playlistTracks, "playlist", musicState.playlistIdx);
+        if (autoPlayFirst && musicState.playlistTracks.length) playTrack("playlist", 0);
         return;
       }
-      jbList.innerHTML = "";
-      musicState.tracks.forEach(function (tr, i) {
-        var btn = document.createElement("button");
-        btn.type = "button";
-        btn.className = "jb-track" + (musicState.source === "jukebox" && musicState.trackIdx === i ? " active" : "");
-        btn.innerHTML =
-          '<span class="jb-track-main">' +
-            '<span class="jb-track-title">' + escapeText(tr.title) + "</span>" +
-            '<span class="jb-track-artist">' + escapeText(tr.artist) + "</span>" +
-          "</span>" +
-          '<span class="jb-track-dur">' + formatDur(tr.duration) + "</span>";
-        btn.addEventListener("click", function () {
-          playJukeboxTrack(i);
-        });
-        jbList.appendChild(btn);
-      });
-    }
-
-    function playJukeboxTrack(idx) {
-      if (!musicState.tracks.length) return;
-      musicState.source = "jukebox";
-      musicState.trackIdx = (idx + musicState.tracks.length) % musicState.tracks.length;
-      var tr = musicState.tracks[musicState.trackIdx];
-      setVinylArtwork(tr.artwork || "");
-      musicState.nowPlayingTitle = tr.title + " — " + tr.artist;
-      if (statusTag) statusTag.textContent = "加载中：" + tr.title;
-      if (Z.audio) Z.audio.playStream(tr.streamUrl);
-      renderJukeboxTracks();
-    }
-
-    function searchAudiusTracks(query) {
-      if (!jbList) return;
-      jbList.innerHTML = '<div class="jb-empty mono-muted">正在从 Audius 免费曲库搜歌...</div>';
-      var q = encodeURIComponent(query || "lofi chill beats");
-      fetch("https://discoveryprovider.audius.co/v1/tracks/search?query=" + q + "&limit=12&app_name=zixiang_blog")
+      plList.innerHTML = '<div class="jb-empty mono-muted">正在加载精选免费歌单...</div>';
+      fetch("https://api.injahow.cn/meting/?type=playlist&id=" + encodeURIComponent(pid))
         .then(function (r) { return r.json(); })
-        .then(function (json) {
-          var list = (json && json.data) || [];
-          musicState.tracks = list
-            .filter(function (t) { return t && t.id && t.duration > 35 && t.duration < 900; })
-            .slice(0, 10)
-            .map(function (t) {
+        .then(function (data) {
+          var arr = Array.isArray(data) ? data : [];
+          var tracks = arr
+            .filter(function (t) { return t && t.url && t.name; })
+            .slice(0, 28)
+            .map(function (t, i) {
               return {
-                id: t.id,
-                title: t.title || "Untitled",
-                artist: (t.user && t.user.name) || "Audius Artist",
-                duration: t.duration || 0,
-                artwork: (t.artwork && (t.artwork["150x150"] || t.artwork["480x480"])) || "",
-                streamUrl: "https://discoveryprovider.audius.co/v1/tracks/" + t.id + "/stream?app_name=zixiang_blog"
+                title: t.name || "Untitled",
+                artist: t.artist || "未知歌手",
+                artwork: t.pic || "",
+                streamUrl: t.url,
+                badge: "#" + String(i + 1).padStart(2, "0")
               };
             });
-          musicState.jukeboxLoaded = true;
-          renderJukeboxTracks();
+          musicState.playlistCache[pid] = tracks;
+          if (musicState.playlistId !== pid) return;
+          musicState.playlistTracks = tracks;
+          musicState.playlistIdx = -1;
+          renderTrackList(plList, tracks, "playlist", musicState.playlistIdx);
+          if (autoPlayFirst && tracks.length) playTrack("playlist", 0);
         })
         .catch(function () {
-          jbList.innerHTML = '<div class="jb-empty mono-muted">暂时连不上 Audius 曲库，可切回「24h 轻松电台」直接听 📻</div>';
+          if (musicState.playlistId !== pid) return;
+          plList.innerHTML = '<div class="jb-empty mono-muted">歌单加载受限，可切到「🔍 全网搜歌」或「📻 24h 电台」收听 🎧</div>';
+        });
+    }
+
+    function searchItunesTracks(query) {
+      if (!jbList) return;
+      jbList.innerHTML = '<div class="jb-empty mono-muted">正在从 Apple 全球曲库极速搜歌...</div>';
+      var q = encodeURIComponent(query || "久石让 纯音乐");
+      fetch("https://itunes.apple.com/search?term=" + q + "&media=music&limit=14")
+        .then(function (r) { return r.json(); })
+        .then(function (json) {
+          var list = (json && json.results) || [];
+          musicState.searchTracks = list
+            .filter(function (t) { return t && t.previewUrl && t.trackName; })
+            .slice(0, 12)
+            .map(function (t) {
+              return {
+                title: t.trackName,
+                artist: t.artistName || "Unknown Artist",
+                artwork: (t.artworkUrl100 || "").replace("100x100bb", "200x200bb"),
+                streamUrl: t.previewUrl,
+                badge: "30s 试听"
+              };
+            });
+          musicState.searchIdx = -1;
+          musicState.searchLoaded = true;
+          renderTrackList(jbList, musicState.searchTracks, "search", musicState.searchIdx);
+        })
+        .catch(function () {
+          jbList.innerHTML = '<div class="jb-empty mono-muted">搜索暂时连接失败，请切换「🎵 免费歌单」或「📻 24h 电台」🎧</div>';
         });
     }
 
@@ -784,24 +864,73 @@
         var playing = status === "playing";
         if (playBtn) playBtn.classList.toggle("is-playing", playing || status === "loading");
         if (vinylDeck) vinylDeck.classList.toggle("is-playing", playing);
+        if (playing) musicState.consecutiveErrors = 0;
         if (!statusTag) return;
+
         if (status === "loading") {
           statusTag.textContent = "缓冲中 · 正在连接音乐流...";
         } else if (status === "playing") {
           var st = STATIONS[musicState.stationIdx];
           statusTag.textContent = musicState.nowPlayingTitle || (st ? st.name : "正在播放");
         } else if (status === "error") {
-          statusTag.textContent = "该源暂不可用 · 请点下一首或换台";
-          showToast("当前音频流连接失败，试试切换下一个频道或歌曲 🎵", "⚠️");
+          // Auto-skip restricted tracks in playlists so playback keeps flowing smoothly
+          if (musicState.activeKind === "playlist" && musicState.playlistTracks.length > 1 && musicState.consecutiveErrors < 3) {
+            musicState.consecutiveErrors++;
+            statusTag.textContent = "该曲目受版权限制 · 自动切下一首...";
+            setTimeout(function () { playTrack("playlist", musicState.playlistIdx + 1); }, 350);
+          } else {
+            musicState.consecutiveErrors = 0;
+            statusTag.textContent = "当前源连接失败 · 请点下一首或换台";
+            showToast("当前音频流连接失败，试试切换下一首或换个音源 🎵", "⚠️");
+          }
         } else {
           statusTag.textContent = "已暂停 · 点播放落下唱针";
         }
       });
 
       Z.audio.onEnded(function () {
-        if (musicState.source === "jukebox" && musicState.tracks.length > 0) {
-          playJukeboxTrack(musicState.trackIdx + 1);
+        if (musicState.activeKind === "playlist" && musicState.playlistTracks.length > 0) {
+          playTrack("playlist", musicState.playlistIdx + 1);
+        } else if (musicState.activeKind === "search" && musicState.searchTracks.length > 0) {
+          playTrack("search", musicState.searchIdx + 1);
         }
+      });
+
+      Z.audio.onTimeUpdate(function (cur, dur, seekable) {
+        updateSeekUI(cur, dur, seekable);
+      });
+    }
+
+    // Draggable Seek / Progress Bar Events
+    if (seekSlider) {
+      function startSeek() {
+        if (seekSlider.disabled) return;
+        musicState.isSeeking = true;
+      }
+      function endSeek() {
+        musicState.isSeeking = false;
+      }
+      seekSlider.addEventListener("pointerdown", startSeek);
+      seekSlider.addEventListener("mousedown", startSeek);
+      seekSlider.addEventListener("touchstart", startSeek, { passive: true });
+      seekSlider.addEventListener("pointerup", endSeek);
+      seekSlider.addEventListener("mouseup", endSeek);
+      seekSlider.addEventListener("touchend", endSeek);
+      seekSlider.addEventListener("input", function () {
+        if (seekSlider.disabled) return;
+        var ratio = Math.max(0, Math.min(1, Number(seekSlider.value) / 1000));
+        seekSlider.style.setProperty("--seek-pct", (ratio * 100).toFixed(2) + "%");
+        if (timeCurEl && musicState.lastDuration > 0) {
+          timeCurEl.textContent = formatDur(ratio * musicState.lastDuration);
+        }
+      });
+      seekSlider.addEventListener("change", function () {
+        if (seekSlider.disabled) return;
+        var ratio = Math.max(0, Math.min(1, Number(seekSlider.value) / 1000));
+        if (Z.audio && musicState.lastDuration > 0) {
+          Z.audio.seekTo(ratio * musicState.lastDuration);
+        }
+        musicState.isSeeking = false;
       });
     }
 
@@ -810,37 +939,43 @@
         if (!Z.audio) return;
         if (Z.audio.isPlaying()) {
           Z.audio.pauseStream();
-        } else if (musicState.source === "jukebox" && musicState.tracks.length > 0) {
-          var idx = musicState.trackIdx >= 0 ? musicState.trackIdx : 0;
-          Z.audio.resumeOrPlay(musicState.tracks[idx].streamUrl);
-          if (musicState.trackIdx < 0) playJukeboxTrack(0);
-        } else {
-          var st = STATIONS[musicState.stationIdx];
+          return;
+        }
+        // Resume existing paused track if any
+        var info = Z.audio.getTimeInfo();
+        if (musicState.activeKind === "playlist" && musicState.playlistIdx >= 0 && musicState.playlistTracks[musicState.playlistIdx]) {
+          Z.audio.resumeOrPlay(musicState.playlistTracks[musicState.playlistIdx].streamUrl);
+        } else if (musicState.activeKind === "search" && musicState.searchIdx >= 0 && musicState.searchTracks[musicState.searchIdx]) {
+          Z.audio.resumeOrPlay(musicState.searchTracks[musicState.searchIdx].streamUrl);
+        } else if (musicState.activeTab === "radio") {
           playStation(musicState.stationIdx);
-          showToast("唱针落下 · 正在连线「" + st.name + "」", "💿");
-          sayMascot("已接入免费真实电台！切到「免费点歌」还能自己搜歌 🎧");
+          showToast("唱针落下 · 正在连线「" + STATIONS[musicState.stationIdx].name + "」", "📻");
+        } else if (musicState.activeTab === "search" && musicState.searchTracks.length > 0) {
+          playTrack("search", 0);
+        } else if (musicState.playlistTracks.length > 0) {
+          playTrack("playlist", 0);
+          showToast("唱针落下 · 正在播放轻松歌单（支持拖动进度条）", "💿");
+          if (info.currentTime === 0) sayMascot("黑胶已启动 🎧 现在支持拖动进度条、中英文搜歌和 6 个无广告电台哦！");
+        } else {
+          loadNeteasePlaylist(musicState.playlistId, true);
         }
       });
     }
 
-    if (prevBtn) {
-      prevBtn.addEventListener("click", function () {
-        if (musicState.source === "jukebox" && musicState.tracks.length > 0) {
-          playJukeboxTrack(musicState.trackIdx - 1);
-        } else {
-          playStation(musicState.stationIdx - 1);
-        }
-      });
+    function stepTrack(delta) {
+      if (musicState.activeKind === "playlist" && musicState.playlistTracks.length > 0) {
+        playTrack("playlist", (musicState.playlistIdx < 0 ? 0 : musicState.playlistIdx) + delta);
+      } else if (musicState.activeKind === "search" && musicState.searchTracks.length > 0) {
+        playTrack("search", (musicState.searchIdx < 0 ? 0 : musicState.searchIdx) + delta);
+      } else if (musicState.activeKind === "radio" || musicState.activeTab === "radio") {
+        playStation(musicState.stationIdx + delta);
+      } else if (musicState.playlistTracks.length > 0) {
+        playTrack("playlist", 0);
+      }
     }
-    if (nextBtn) {
-      nextBtn.addEventListener("click", function () {
-        if (musicState.source === "jukebox" && musicState.tracks.length > 0) {
-          playJukeboxTrack(musicState.trackIdx + 1);
-        } else {
-          playStation(musicState.stationIdx + 1);
-        }
-      });
-    }
+
+    if (prevBtn) prevBtn.addEventListener("click", function () { stepTrack(-1); });
+    if (nextBtn) nextBtn.addEventListener("click", function () { stepTrack(1); });
 
     stationBtns.forEach(function (sb) {
       sb.addEventListener("click", function () {
@@ -850,18 +985,30 @@
       });
     });
 
+    plTags.forEach(function (tag) {
+      tag.addEventListener("click", function () {
+        plTags.forEach(function (t) { t.classList.remove("active"); });
+        tag.classList.add("active");
+        var pid = tag.getAttribute("data-pid") || "3136952023";
+        loadNeteasePlaylist(pid, false);
+        if (Z.audio) Z.audio.playTick();
+      });
+    });
+
     srcTabs.forEach(function (tab) {
       tab.addEventListener("click", function () {
         var src = tab.getAttribute("data-src");
+        musicState.activeTab = src;
         srcTabs.forEach(function (t) {
           var act = t === tab;
           t.classList.toggle("active", act);
           t.setAttribute("aria-selected", String(act));
         });
+        if (playlistPanel) playlistPanel.hidden = src !== "playlist";
+        if (jukeboxPanel) jukeboxPanel.hidden = src !== "search";
         if (radioPanel) radioPanel.hidden = src !== "radio";
-        if (jukeboxPanel) jukeboxPanel.hidden = src !== "jukebox";
-        if (src === "jukebox" && !musicState.jukeboxLoaded) {
-          searchAudiusTracks("lofi chill beats");
+        if (src === "search" && !musicState.searchLoaded) {
+          searchItunesTracks("久石让 纯音乐");
         }
         if (Z.audio) Z.audio.playTick();
       });
@@ -873,7 +1020,7 @@
         var q = jbInput ? jbInput.value.trim() : "";
         if (!q) return;
         jbTags.forEach(function (t) { t.classList.remove("active"); });
-        searchAudiusTracks(q);
+        searchItunesTracks(q);
       });
     }
 
@@ -881,9 +1028,9 @@
       tag.addEventListener("click", function () {
         jbTags.forEach(function (t) { t.classList.remove("active"); });
         tag.classList.add("active");
-        var q = tag.getAttribute("data-q") || "lofi chill beats";
+        var q = tag.getAttribute("data-q") || "久石让 纯音乐";
         if (jbInput) jbInput.value = "";
-        searchAudiusTracks(q);
+        searchItunesTracks(q);
         if (Z.audio) Z.audio.playTick();
       });
     });
@@ -895,6 +1042,9 @@
         if (Z.audio) Z.audio.setVolume(v / 100);
       });
     }
+
+    // Pre-populate default chill playlist so songs are immediately ready to pick
+    loadNeteasePlaylist(musicState.playlistId, false);
 
     // Live Wave Bars Visualizer (real FFT beat response + lively fallback when streaming)
     if (vizCanvas) {

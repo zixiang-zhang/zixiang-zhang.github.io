@@ -1,8 +1,8 @@
 /* ==========================================================================
    WEB AUDIO MICRO-SFX + REAL THIRD-PARTY STREAMING MUSIC ENGINE
    - Tactile synthesized UI SFX (zero external files)
-   - HTML5 Streaming Audio Engine for SomaFM (24h ad-free chill radio) &
-     Audius Open Music (free full-length searchable tracks) + live FFT analyser
+   - Race-safe HTML5 Streaming Audio Engine with drag-to-seek progress,
+     live FFT beat analyser, and seamless non-CORS fallback
    ========================================================================== */
 
 window.ZBlog = window.ZBlog || {};
@@ -21,8 +21,10 @@ window.ZBlog = window.ZBlog || {};
   var isPlaying = false;
   var currentUrl = "";
   var volume = 0.55;
+  var playToken = 0; // Guards against stale events & AbortError races
   var stateListener = null;
   var endedListener = null;
+  var timeListener = null;
 
   function ensureContext() {
     var AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -160,40 +162,68 @@ window.ZBlog = window.ZBlog || {};
   }
 
   /* ---------- Real Third-Party HTTPS Music Stream Player ---------- */
+  function getActiveEl() {
+    return usingFallback ? fallbackEl : audioEl;
+  }
+
   function notifyState(status) {
     if (typeof stateListener === "function") stateListener(status);
+  }
+
+  function emitTime(el) {
+    if (typeof timeListener !== "function" || !el) return;
+    var cur = Number(el.currentTime) || 0;
+    var dur = Number(el.duration);
+    var seekable = isFinite(dur) && dur > 0 && dur < 86400;
+    timeListener(cur, seekable ? dur : 0, seekable);
+  }
+
+  function bindTimeEvents(el, isFb) {
+    function onTick() {
+      if (isFb !== usingFallback) return;
+      emitTime(el);
+    }
+    el.addEventListener("timeupdate", onTick);
+    el.addEventListener("loadedmetadata", onTick);
+    el.addEventListener("durationchange", onTick);
+    el.addEventListener("seeked", onTick);
   }
 
   function ensurePrimaryAudio() {
     if (audioEl) return audioEl;
     audioEl = new Audio();
     audioEl.crossOrigin = "anonymous";
-    audioEl.preload = "none";
+    audioEl.preload = "metadata";
     audioEl.volume = volume;
 
+    bindTimeEvents(audioEl, false);
+
     audioEl.addEventListener("playing", function () {
-      if (usingFallback) return;
+      if (usingFallback || audioEl._token !== playToken) return;
       isPlaying = true;
       notifyState("playing");
+      emitTime(audioEl);
     });
     audioEl.addEventListener("waiting", function () {
-      if (!usingFallback && isPlaying) notifyState("loading");
+      if (usingFallback || audioEl._token !== playToken) return;
+      if (isPlaying) notifyState("loading");
     });
     audioEl.addEventListener("pause", function () {
-      if (usingFallback) return;
+      if (usingFallback || audioEl._token !== playToken) return;
+      if (audioEl.ended) return;
       isPlaying = false;
       notifyState("paused");
     });
     audioEl.addEventListener("ended", function () {
-      if (usingFallback) return;
+      if (usingFallback || audioEl._token !== playToken) return;
       isPlaying = false;
       notifyState("ended");
       if (typeof endedListener === "function") endedListener();
     });
     audioEl.addEventListener("error", function () {
-      if (usingFallback || !currentUrl) return;
-      // Seamless retry without CORS header so audio still plays audibly!
-      startFallbackStream(currentUrl);
+      if (usingFallback || !currentUrl || audioEl._token !== playToken) return;
+      // Seamless retry without CORS header so audio still plays audibly
+      startFallbackStream(currentUrl, playToken);
     });
 
     // Attach Web Audio Analyser for real beat-reactive wave bars
@@ -216,59 +246,92 @@ window.ZBlog = window.ZBlog || {};
   function ensureFallbackAudio() {
     if (fallbackEl) return fallbackEl;
     fallbackEl = new Audio();
-    fallbackEl.preload = "none";
+    fallbackEl.preload = "metadata";
     fallbackEl.volume = volume;
+
+    bindTimeEvents(fallbackEl, true);
+
     fallbackEl.addEventListener("playing", function () {
-      if (!usingFallback) return;
+      if (!usingFallback || fallbackEl._token !== playToken) return;
       isPlaying = true;
       notifyState("playing");
+      emitTime(fallbackEl);
+    });
+    fallbackEl.addEventListener("waiting", function () {
+      if (!usingFallback || fallbackEl._token !== playToken) return;
+      if (isPlaying) notifyState("loading");
     });
     fallbackEl.addEventListener("pause", function () {
-      if (!usingFallback) return;
+      if (!usingFallback || fallbackEl._token !== playToken) return;
+      if (fallbackEl.ended) return;
       isPlaying = false;
       notifyState("paused");
     });
     fallbackEl.addEventListener("ended", function () {
-      if (!usingFallback) return;
+      if (!usingFallback || fallbackEl._token !== playToken) return;
       isPlaying = false;
       notifyState("ended");
       if (typeof endedListener === "function") endedListener();
     });
     fallbackEl.addEventListener("error", function () {
-      if (!usingFallback) return;
+      if (!usingFallback || fallbackEl._token !== playToken) return;
       isPlaying = false;
       notifyState("error");
     });
     return fallbackEl;
   }
 
-  function startFallbackStream(url) {
+  function startFallbackStream(url, token) {
+    if (token !== playToken || !url) return;
     usingFallback = true;
-    if (audioEl) { try { audioEl.pause(); } catch (e) {} }
+    if (audioEl) {
+      try { audioEl.pause(); } catch (e) {}
+    }
     var fb = ensureFallbackAudio();
+    fb._token = token;
     fb.volume = volume;
     fb.src = url;
-    fb.play().catch(function () {
-      isPlaying = false;
-      notifyState("error");
-    });
+    fb.load();
+    var p = fb.play();
+    if (p && typeof p.catch === "function") {
+      p.catch(function (err) {
+        if (token !== playToken) return;
+        if (err && err.name === "AbortError") return;
+        isPlaying = false;
+        notifyState("error");
+      });
+    }
   }
 
   function playStream(url) {
     if (!url) return;
+    var token = ++playToken;
     currentUrl = url;
     usingFallback = false;
-    if (fallbackEl) { try { fallbackEl.pause(); fallbackEl.src = ""; } catch (e) {} }
+    isPlaying = false;
+
+    if (fallbackEl) {
+      fallbackEl._token = -1;
+      try { fallbackEl.pause(); fallbackEl.removeAttribute("src"); fallbackEl.load(); } catch (e) {}
+    }
 
     ensureContext();
     var el = ensurePrimaryAudio();
+    el._token = token;
     el.volume = volume;
     notifyState("loading");
+    if (typeof timeListener === "function") timeListener(0, 0, false);
+
     el.src = url;
     el.load();
-    el.play().catch(function () {
-      if (!usingFallback) startFallbackStream(url);
-    });
+    var p = el.play();
+    if (p && typeof p.catch === "function") {
+      p.catch(function (err) {
+        if (token !== playToken) return;
+        if (err && err.name === "AbortError") return;
+        if (!usingFallback) startFallbackStream(url, token);
+      });
+    }
   }
 
   function pauseStream() {
@@ -279,16 +342,46 @@ window.ZBlog = window.ZBlog || {};
   }
 
   function resumeOrPlay(defaultUrl) {
-    var active = usingFallback ? fallbackEl : audioEl;
+    var active = getActiveEl();
     if (active && currentUrl && (!defaultUrl || defaultUrl === currentUrl)) {
       ensureContext();
+      var token = playToken;
       notifyState("loading");
-      active.play().catch(function () {
-        playStream(defaultUrl || currentUrl);
-      });
+      var p = active.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(function (err) {
+          if (token !== playToken) return;
+          if (err && err.name === "AbortError") return;
+          playStream(defaultUrl || currentUrl);
+        });
+      }
     } else if (defaultUrl) {
       playStream(defaultUrl);
     }
+  }
+
+  function seekTo(seconds) {
+    var active = getActiveEl();
+    if (!active) return false;
+    var dur = Number(active.duration);
+    if (!isFinite(dur) || dur <= 0 || dur >= 86400) return false;
+    var target = Math.max(0, Math.min(dur - 0.1, Number(seconds) || 0));
+    try {
+      active.currentTime = target;
+      emitTime(active);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function getTimeInfo() {
+    var active = getActiveEl();
+    if (!active) return { currentTime: 0, duration: 0, seekable: false };
+    var cur = Number(active.currentTime) || 0;
+    var dur = Number(active.duration);
+    var seekable = isFinite(dur) && dur > 0 && dur < 86400;
+    return { currentTime: cur, duration: seekable ? dur : 0, seekable: seekable };
   }
 
   function setVolume(v) {
@@ -321,9 +414,12 @@ window.ZBlog = window.ZBlog || {};
     playStream: playStream,
     pauseStream: pauseStream,
     resumeOrPlay: resumeOrPlay,
+    seekTo: seekTo,
+    getTimeInfo: getTimeInfo,
     setVolume: setVolume,
     getFrequencyData: getFrequencyData,
     onStateChange: function (fn) { stateListener = fn; },
-    onEnded: function (fn) { endedListener = fn; }
+    onEnded: function (fn) { endedListener = fn; },
+    onTimeUpdate: function (fn) { timeListener = fn; }
   };
 })();

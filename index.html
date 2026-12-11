@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Serif+SC:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="css/style.css?v=20261212c">
+  <link rel="stylesheet" href="css/style.css?v=20261212d">
 
   <!-- Prevent theme flash on load -->
   <script>
@@ -452,13 +452,13 @@
           </div>
         </article>
 
-        <!-- Bento B: Cartoon Spinning Vinyl Turntable — Real Free Chill Radio (SomaFM) & Song Picker (Audius) -->
-        <article class="bento-card bento-synth spotlight-card tilt-card reveal-up" style="--delay: 0.08s">
+        <!-- Bento B: Cartoon Spinning Vinyl Turntable — Full-Track Chill Playlists, Global Song Search & 24h Ad-Free Radios -->
+        <article class="bento-card bento-synth spotlight-card reveal-up" style="--delay: 0.08s">
           <div class="card-glow" aria-hidden="true"></div>
           <div class="bento-head">
             <div>
               <span class="bento-kicker">LIVE VINYL RADIO &amp; JUKEBOX</span>
-              <h3>黑胶轻松电台 &amp; 点歌台</h3>
+              <h3>黑胶轻音乐 &amp; 点歌台</h3>
             </div>
             <div class="synth-transport">
               <button class="mini-round-btn" id="music-prev-btn" type="button" title="上一首 / 上一个频道" aria-label="上一首">⏮</button>
@@ -492,46 +492,67 @@
 
             <div class="synth-visualizer-wrap">
               <canvas id="synth-visualizer" width="240" height="72"></canvas>
-              <span class="synth-status-tag" id="synth-status-tag">点播放落下唱针 · 免费真实歌源</span>
+              <span class="synth-status-tag" id="synth-status-tag">点播放或点歌单 · 支持拖动进度条</span>
             </div>
           </div>
 
-          <!-- Source Switcher: 24h Ad-Free Radio vs Full-Song Search Jukebox -->
+          <!-- Draggable Progress / Seek Bar -->
+          <div class="synth-seek-row" id="music-seek-row">
+            <span class="mono-muted seek-time" id="music-time-cur">0:00</span>
+            <input type="range" id="music-seek" class="music-seek-slider" min="0" max="1000" value="0" step="1" aria-label="拖动播放进度">
+            <span class="mono-muted seek-time seek-dur" id="music-time-dur">0:00</span>
+          </div>
+
+          <!-- Source Switcher: Curated Full-Track Playlists / Chinese+English Search / Verified 24h Radios -->
           <div class="music-source-tabs" id="music-source-tabs" role="tablist">
-            <button type="button" class="music-src-tab active" data-src="radio" role="tab" aria-selected="true">📻 24h 轻松电台</button>
-            <button type="button" class="music-src-tab" data-src="jukebox" role="tab" aria-selected="false">🔍 免费点歌 (Audius)</button>
+            <button type="button" class="music-src-tab active" data-src="playlist" role="tab" aria-selected="true">🎵 免费歌单</button>
+            <button type="button" class="music-src-tab" data-src="search" role="tab" aria-selected="false">🔍 全网搜歌</button>
+            <button type="button" class="music-src-tab" data-src="radio" role="tab" aria-selected="false">📻 24h 电台</button>
           </div>
 
-          <!-- Panel 1: Curated SomaFM Ad-Free 24/7 Real Chill Music Channels -->
-          <div class="music-panel" id="music-radio-panel">
-            <div class="radio-station-grid" id="radio-station-grid" role="group" aria-label="精选轻松音乐电台">
-              <button class="synth-mode-btn active" data-station="fluid" type="button">🎧 Lo-Fi 节拍</button>
-              <button class="synth-mode-btn" data-station="groovesalad" type="button">🥗 轻松律动</button>
-              <button class="synth-mode-btn" data-station="folkfwd" type="button">🎸 温暖民谣</button>
-              <button class="synth-mode-btn" data-station="sonicuniverse" type="button">🎷 爵士咖啡</button>
-              <button class="synth-mode-btn" data-station="lush" type="button">🌙 温柔女声</button>
-              <button class="synth-mode-btn" data-station="indiepop" type="button">✨ 独立流行</button>
+          <!-- Panel 1 (Default): Full-Length Curated Chill Playlists (NetEase Meting CDN, Drag-to-Seek!) -->
+          <div class="music-panel" id="music-playlist-panel">
+            <div class="jukebox-tags" id="playlist-tags">
+              <button type="button" class="jb-tag active" data-pid="3136952023">☕ 深夜轻享</button>
+              <button type="button" class="jb-tag" data-pid="26467411">🎹 治愈纯音</button>
+              <button type="button" class="jb-tag" data-pid="5059644681">🎧 日系轻电</button>
+              <button type="button" class="jb-tag" data-pid="3778678">🔥 华语热歌</button>
             </div>
-            <div class="now-playing-bar" id="now-playing-bar">
-              <span class="np-dot"></span>
-              <span class="np-text" id="np-text">SomaFM · Fluid（无广告 Lo-Fi 器乐节拍）</span>
+            <div class="jukebox-list" id="playlist-list" aria-live="polite">
+              <div class="jb-empty mono-muted">正在加载精选免费歌单...</div>
             </div>
           </div>
 
-          <!-- Panel 2: Free Full-Track Search & Clickable Playlist (Audius Open Music) -->
+          <!-- Panel 2: Chinese + English Song Search (Apple iTunes Global CDN, 30s HD Preview, Drag-to-Seek!) -->
           <div class="music-panel" id="music-jukebox-panel" hidden>
             <form class="jukebox-search-row" id="jukebox-search-form">
-              <input type="search" id="jukebox-search-input" placeholder="搜轻松的歌：lofi / piano / jazz / acoustic..." aria-label="搜索免费歌曲">
+              <input type="search" id="jukebox-search-input" placeholder="搜中/英文歌：周杰伦 / 久石让 / 轻钢琴 / Lo-Fi..." aria-label="搜索歌曲">
               <button type="submit" class="jukebox-go-btn">搜歌</button>
             </form>
             <div class="jukebox-tags" id="jukebox-tags">
-              <button type="button" class="jb-tag active" data-q="lofi chill beats">☕ Lo-Fi</button>
-              <button type="button" class="jb-tag" data-q="relaxing piano">🎹 轻钢琴</button>
-              <button type="button" class="jb-tag" data-q="chill jazz cafe">🎷 爵士</button>
-              <button type="button" class="jb-tag" data-q="acoustic guitar chill">🎸 吉他</button>
+              <button type="button" class="jb-tag active" data-q="久石让 纯音乐">🎹 久石让</button>
+              <button type="button" class="jb-tag" data-q="lofi chill beats">☕ Lo-Fi</button>
+              <button type="button" class="jb-tag" data-q="治愈 轻钢琴">🌙 轻钢琴</button>
+              <button type="button" class="jb-tag" data-q="周杰伦 晴天">🎸 华语温柔</button>
             </div>
             <div class="jukebox-list" id="jukebox-list" aria-live="polite">
-              <div class="jb-empty mono-muted">正在加载免费轻松歌单...</div>
+              <div class="jb-empty mono-muted">点击上方标签或输入歌名即搜即听 ✨</div>
+            </div>
+          </div>
+
+          <!-- Panel 3: 6 Live-Verified Ad-Free Major-CDN 24h Chill Radios (Origin/Referer Safe!) -->
+          <div class="music-panel" id="music-radio-panel" hidden>
+            <div class="radio-station-grid" id="radio-station-grid" role="group" aria-label="精选轻松音乐电台">
+              <button class="synth-mode-btn active" data-station="rp_mellow" type="button">🌿 轻柔民谣</button>
+              <button class="synth-mode-btn" data-station="classic_calm" type="button">🎹 舒缓钢琴</button>
+              <button class="synth-mode-btn" data-station="smooth_chill" type="button">🌊 轻松律动</button>
+              <button class="synth-mode-btn" data-station="fip_jazz" type="button">🎷 巴黎爵士</button>
+              <button class="synth-mode-btn" data-station="fip_electro" type="button">🎧 迷幻轻电</button>
+              <button class="synth-mode-btn" data-station="smooth_relax" type="button">☕ 慵懒放松</button>
+            </div>
+            <div class="now-playing-bar" id="now-playing-bar">
+              <span class="np-dot"></span>
+              <span class="np-text" id="np-text">Radio Paradise Mellow（无广告 24h 轻柔民谣与放松金曲）</span>
             </div>
           </div>
 
@@ -1470,10 +1491,10 @@ def message_passing(node_feats, adj):
   <!-- Modular Zero-Build Scripts (works seamlessly on GitHub Pages AND file://) -->
   <script defer src="js/posts-data.js?v=20261211m"></script>
   <script defer src="js/markdown.js?v=20261211k"></script>
-  <script defer src="js/audio.js?v=20261212c"></script>
+  <script defer src="js/audio.js?v=20261212d"></script>
   <script defer src="js/graph-canvas.js?v=20261212b"></script>
   <script defer src="js/gnn-encoder.js?v=20261212a"></script>
   <script defer src="js/ai-assistant.js?v=20261211j"></script>
-  <script defer src="js/main.js?v=20261212c"></script>
+  <script defer src="js/main.js?v=20261212d"></script>
 </body>
 </html>
