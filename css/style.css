@@ -11,14 +11,14 @@
   --font-serif: "Noto Serif SC", "Songti SC", Georgia, serif;
   --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
 
-  /* Theme Tokens — Obsidian Night (Default) */
-  --bg-base: #06080f;
-  --bg-elevated: #0b101d;
-  --bg-card: rgba(13, 18, 32, 0.74);
-  --bg-card-solid: #0e1424;
-  --bg-glass: rgba(10, 15, 28, 0.68);
-  --bg-subtle: rgba(148, 163, 184, 0.08);
-  --bg-hover: rgba(148, 163, 184, 0.14);
+  /* Theme Tokens — Midnight Starry Teal-Navy (Default) */
+  --bg-base: #0b1626;
+  --bg-elevated: #0e1a2d;
+  --bg-card: rgba(11, 21, 38, 0.62);
+  --bg-card-solid: #0f1c31;
+  --bg-glass: rgba(11, 20, 36, 0.66);
+  --bg-subtle: rgba(148, 185, 224, 0.09);
+  --bg-hover: rgba(148, 185, 224, 0.16);
 
   --border-subtle: rgba(148, 163, 184, 0.14);
   --border-strong: rgba(148, 163, 184, 0.26);
@@ -111,11 +111,11 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
-  background-color: var(--bg-base);
+  background-color: transparent;
   color: var(--text-primary);
   line-height: 1.65;
   overflow-x: hidden;
-  transition: background-color 0.45s var(--ease-spring), color 0.35s ease;
+  transition: color 0.35s ease;
 }
 
 body.modal-open {
@@ -209,27 +209,37 @@ html[data-theme="light"] .mesh-orb {
 }
 
 .orb-1 {
-  width: 560px;
-  height: 560px;
-  top: -160px;
-  left: -120px;
-  background: radial-gradient(circle, #38bdf8 0%, transparent 70%);
+  width: 640px;
+  height: 460px;
+  top: -150px;
+  left: 22%;
+  background: radial-gradient(circle, rgba(20, 88, 108, 0.85) 0%, transparent 72%);
 }
 .orb-2 {
   width: 520px;
   height: 520px;
-  top: 28%;
+  top: 26%;
   right: -140px;
-  background: radial-gradient(circle, #818cf8 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(46, 78, 138, 0.65) 0%, transparent 72%);
   animation-delay: -7s;
 }
 .orb-3 {
-  width: 480px;
+  width: 520px;
   height: 480px;
-  bottom: -140px;
-  left: 32%;
-  background: radial-gradient(circle, #34d399 0%, transparent 70%);
+  bottom: -160px;
+  left: 12%;
+  background: radial-gradient(circle, rgba(28, 72, 110, 0.55) 0%, transparent 72%);
   animation-delay: -14s;
+}
+
+html[data-theme="light"] .orb-1 {
+  background: radial-gradient(circle, #38bdf8 0%, transparent 70%);
+}
+html[data-theme="light"] .orb-2 {
+  background: radial-gradient(circle, #818cf8 0%, transparent 70%);
+}
+html[data-theme="light"] .orb-3 {
+  background: radial-gradient(circle, #34d399 0%, transparent 70%);
 }
 
 body.overdrive-mode .mesh-orb {
