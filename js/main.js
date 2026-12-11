@@ -447,6 +447,7 @@
     var dock = document.getElementById("nav-dock");
     var progressBar = document.getElementById("scroll-progress-bar");
     var scrollTopBtn = document.getElementById("scroll-top-btn");
+    var scrollBottomBtn = document.getElementById("scroll-bottom-btn");
     var orbCircle = document.getElementById("orb-progress-circle");
     var navLinks = Array.prototype.slice.call(document.querySelectorAll(".nav-link"));
     var activePill = document.getElementById("nav-active-pill");
@@ -498,6 +499,10 @@
       if (progressBar) progressBar.style.width = (pct * 100).toFixed(2) + "%";
       if (dock) dock.classList.toggle("is-scrolled", scrollY > 40);
       if (scrollTopBtn) scrollTopBtn.classList.toggle("is-visible", scrollY > 340);
+      if (scrollBottomBtn) {
+        var distBottom = maxScroll - scrollY;
+        scrollBottomBtn.classList.toggle("is-visible", maxScroll > 260 && distBottom > 180);
+      }
       if (orbCircle) orbCircle.style.strokeDashoffset = (150.8 * (1 - pct)).toFixed(2);
 
       // Section scroll-spy
@@ -518,21 +523,47 @@
     }
 
     window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
     onScroll();
 
     // ★ CARTOON ROCKET LAUNCH BACK-TO-TOP ★
-    if (scrollTopBtn) {
-      scrollTopBtn.addEventListener("click", function () {
+    function triggerRocketTop() {
+      if (scrollTopBtn) {
         var rect = scrollTopBtn.getBoundingClientRect();
         scrollTopBtn.classList.add("is-launching");
-        if (Z.audio) Z.audio.playLaunch();
-        spawnBurst(rect.left + rect.width / 2, rect.bottom - 4, 14, ["🔥", "✦", "★", "💨"]);
-        window.scrollTo({ top: 0, behavior: "smooth" });
+        if (rect.width > 0 && rect.height > 0) {
+          spawnBurst(rect.left + rect.width / 2, rect.bottom - 4, 14, ["🔥", "✦", "★", "💨"]);
+        }
         setTimeout(function () {
           scrollTopBtn.classList.remove("is-launching");
         }, 760);
-      });
+      }
+      if (Z.audio) Z.audio.playLaunch();
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
+
+    // ★ CARTOON PARACHUTE DROP POD JUMP-TO-BOTTOM ★
+    function triggerParachuteBottom() {
+      if (scrollBottomBtn) {
+        var rect = scrollBottomBtn.getBoundingClientRect();
+        scrollBottomBtn.classList.add("is-diving");
+        if (rect.width > 0 && rect.height > 0) {
+          spawnBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 12, ["🪂", "✦", "💫", "✨"]);
+        }
+        setTimeout(function () {
+          scrollBottomBtn.classList.remove("is-diving");
+        }, 760);
+      }
+      if (Z.audio) Z.audio.playParachute();
+      var targetY = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight);
+      window.scrollTo({ top: targetY, behavior: "smooth" });
+    }
+
+    if (scrollTopBtn) scrollTopBtn.addEventListener("click", triggerRocketTop);
+    if (scrollBottomBtn) scrollBottomBtn.addEventListener("click", triggerParachuteBottom);
+
+    window.ZBlog._scrollToTop = triggerRocketTop;
+    window.ZBlog._scrollToBottom = triggerParachuteBottom;
 
     // IntersectionObserver Reveal + Hero safety fallback
     var reveals = document.querySelectorAll(".reveal-up");
@@ -2084,6 +2115,21 @@
     if (diagramLightboxClose) diagramLightboxClose.addEventListener("click", closeDiagramLightbox);
     if (diagramLightboxBackdrop) diagramLightboxBackdrop.addEventListener("click", closeDiagramLightbox);
 
+    var readerJumpTop = document.getElementById("reader-jump-top");
+    var readerJumpBottom = document.getElementById("reader-jump-bottom");
+    if (readerJumpTop && readerScroll) {
+      readerJumpTop.addEventListener("click", function () {
+        readerScroll.scrollTo({ top: 0, behavior: "smooth" });
+        if (Z.audio) Z.audio.playClick();
+      });
+    }
+    if (readerJumpBottom && readerScroll) {
+      readerJumpBottom.addEventListener("click", function () {
+        readerScroll.scrollTo({ top: readerScroll.scrollHeight, behavior: "smooth" });
+        if (Z.audio) Z.audio.playParachute();
+      });
+    }
+
     // Sync browser Back / Forward buttons cleanly with Article Reader!
     window.addEventListener("hashchange", function () {
       var h = window.location.hash || "";
@@ -2485,7 +2531,9 @@
         { group: "快捷操作", label: "💿 播放 / 暂停黑胶专注音景", sub: "Web Audio", keywords: "music audio synth 音乐", action: function () { var b = document.getElementById("ambient-play-btn"); if (b) b.click(); } },
         { group: "快捷操作", label: "✍️ 打开 Markdown 写作预览工坊", sub: "Composer", keywords: "write markdown composer 写作", action: function () { if (window.ZBlog._openComposer) window.ZBlog._openComposer(); } },
         { group: "页面导航", label: "🌌 跳转：GNN 消息传递沙盒", sub: "#lab", keywords: "gnn lab sandbox 沙盒", action: function () { var s = document.getElementById("lab"); if (s) s.scrollIntoView({ behavior: "smooth" }); } },
-        { group: "页面导航", label: "💻 跳转：极客交互终端", sub: "#terminal", keywords: "terminal cli 终端", action: function () { var s = document.getElementById("terminal-section"); if (s) s.scrollIntoView({ behavior: "smooth" }); } }
+        { group: "页面导航", label: "💻 跳转：极客交互终端", sub: "#terminal", keywords: "terminal cli 终端", action: function () { var s = document.getElementById("terminal-section"); if (s) s.scrollIntoView({ behavior: "smooth" }); } },
+        { group: "页面导航", label: "🪂 展开降落伞 · 直达页面底部", sub: "Bottom", keywords: "bottom down footer parachute 到底 底部 降落伞", action: function () { if (window.ZBlog._scrollToBottom) window.ZBlog._scrollToBottom(); } },
+        { group: "页面导航", label: "🚀 点火发射 · 返回页面顶部", sub: "Top", keywords: "top up rocket 顶部 回顶 火箭", action: function () { if (window.ZBlog._scrollToTop) window.ZBlog._scrollToTop(); } }
       );
       return list;
     }

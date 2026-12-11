@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Serif+SC:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="css/style.css?v=20261212d">
+  <link rel="stylesheet" href="css/style.css?v=20261212e">
 
   <!-- Prevent theme flash on load -->
   <script>
@@ -1316,28 +1316,49 @@
     </button>
   </div>
 
-  <!-- ★ CARTOON ROCKET LAUNCH ORBITAL SCROLL-TO-TOP BUTTON ★ -->
-  <button class="scroll-top-orb magnetic" id="scroll-top-btn" type="button" aria-label="点火发射返回顶部" data-cursor="LAUNCH">
-    <svg class="orb-ring-svg" viewBox="0 0 56 56" aria-hidden="true">
-      <circle class="orb-track" cx="28" cy="28" r="24"></circle>
-      <circle class="orb-progress" id="orb-progress-circle" cx="28" cy="28" r="24"></circle>
-    </svg>
-    <svg class="rocket-svg" viewBox="0 0 36 36" aria-hidden="true">
-      <!-- Rocket Flame (roars on hover & launch!) -->
-      <path class="rocket-flame" d="M18 26 C15 28 15 32 18 35 C21 32 21 28 18 26 Z" fill="#fb923c" />
-      <path class="rocket-flame-core" d="M18 26 C16.5 27.5 16.5 30 18 32 C19.5 30 19.5 27.5 18 26 Z" fill="#fef08a" />
-      <!-- Rocket Fins -->
-      <path d="M13 20 L9 25 L13.5 24 Z" fill="#818cf8" />
-      <path d="M23 20 L27 25 L22.5 24 Z" fill="#818cf8" />
-      <!-- Rocket Fuselage -->
-      <path d="M18 5 C14 9 12.5 15 13 24 L23 24 C23.5 15 22 9 18 5 Z" fill="#f8fafc" stroke="#38bdf8" stroke-width="1.2" />
-      <!-- Nose cone -->
-      <path d="M18 5 C16.2 7 15.2 9 14.8 11 L21.2 11 C20.8 9 19.8 7 18 5 Z" fill="#38bdf8" />
-      <!-- Porthole Window -->
-      <circle cx="18" cy="16.5" r="3" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2" />
-      <circle cx="17.2" cy="15.7" r="0.9" fill="#ffffff" />
-    </svg>
-  </button>
+  <!-- ★ TWIN ORBITAL NAVIGATOR: CARTOON ROCKET (TOP) + PARACHUTE DROP POD (BOTTOM) ★ -->
+  <div class="scroll-orb-stack" id="scroll-orb-stack">
+    <button class="scroll-top-orb magnetic" id="scroll-top-btn" type="button" aria-label="点火发射返回顶部" title="点火发射 · 返回顶部" data-cursor="LAUNCH">
+      <svg class="orb-ring-svg" viewBox="0 0 56 56" aria-hidden="true">
+        <circle class="orb-track" cx="28" cy="28" r="24"></circle>
+        <circle class="orb-progress" id="orb-progress-circle" cx="28" cy="28" r="24"></circle>
+      </svg>
+      <svg class="rocket-svg" viewBox="0 0 36 36" aria-hidden="true">
+        <!-- Rocket Flame (roars on hover & launch!) -->
+        <path class="rocket-flame" d="M18 26 C15 28 15 32 18 35 C21 32 21 28 18 26 Z" fill="#fb923c" />
+        <path class="rocket-flame-core" d="M18 26 C16.5 27.5 16.5 30 18 32 C19.5 30 19.5 27.5 18 26 Z" fill="#fef08a" />
+        <!-- Rocket Fins -->
+        <path d="M13 20 L9 25 L13.5 24 Z" fill="#818cf8" />
+        <path d="M23 20 L27 25 L22.5 24 Z" fill="#818cf8" />
+        <!-- Rocket Fuselage -->
+        <path d="M18 5 C14 9 12.5 15 13 24 L23 24 C23.5 15 22 9 18 5 Z" fill="#f8fafc" stroke="#38bdf8" stroke-width="1.2" />
+        <!-- Nose cone -->
+        <path d="M18 5 C16.2 7 15.2 9 14.8 11 L21.2 11 C20.8 9 19.8 7 18 5 Z" fill="#38bdf8" />
+        <!-- Porthole Window -->
+        <circle cx="18" cy="16.5" r="3" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2" />
+        <circle cx="17.2" cy="15.7" r="0.9" fill="#ffffff" />
+      </svg>
+    </button>
+
+    <button class="scroll-bottom-orb magnetic" id="scroll-bottom-btn" type="button" aria-label="展开降落伞直达底部" title="展开降落伞 · 一键到底" data-cursor="DIVE">
+      <svg class="pod-svg" viewBox="0 0 36 36" aria-hidden="true">
+        <!-- Cartoon Parachute Canopy (pops open on hover & glides on dive!) -->
+        <g class="pod-canopy">
+          <path d="M7.5 15 C7.5 8 12.2 4.5 18 4.5 C23.8 4.5 28.5 8 28.5 15 Q23.2 12.4 18 15 Q12.8 12.4 7.5 15 Z" fill="#34d399" stroke="#a7f3d0" stroke-width="1" />
+          <path d="M13.5 13.8 C13.8 8.2 15.6 5.2 18 4.5 C20.4 5.2 22.2 8.2 22.5 13.8 Q20.2 13 18 14.8 Q15.8 13 13.5 13.8 Z" fill="#38bdf8" opacity="0.88" />
+          <line x1="9.5" y1="14.5" x2="15" y2="21.8" stroke="rgba(226,232,240,0.82)" stroke-width="1" stroke-linecap="round" />
+          <line x1="18" y1="14.6" x2="18" y2="21.5" stroke="rgba(226,232,240,0.82)" stroke-width="1" stroke-linecap="round" />
+          <line x1="26.5" y1="14.5" x2="21" y2="21.8" stroke="rgba(226,232,240,0.82)" stroke-width="1" stroke-linecap="round" />
+        </g>
+        <!-- Soft Cushion Landing Glow -->
+        <ellipse class="pod-glow" cx="18" cy="31.5" rx="5.5" ry="2" fill="#34d399" />
+        <!-- Matching Space Capsule -->
+        <path d="M12.8 21.8 L23.2 21.8 L21.2 29.2 C20.3 31 15.7 31 14.8 29.2 Z" fill="#f8fafc" stroke="#38bdf8" stroke-width="1.2" />
+        <circle cx="18" cy="25.6" r="2.3" fill="#0f172a" stroke="#38bdf8" stroke-width="1.1" />
+        <circle cx="17.3" cy="24.9" r="0.7" fill="#ffffff" />
+      </svg>
+    </button>
+  </div>
 
   <!-- ==================== IMMERSIVE ARTICLE READER MODAL ==================== -->
   <div class="reader-overlay" id="reader-overlay" role="dialog" aria-modal="true" aria-labelledby="reader-title" hidden>
@@ -1362,6 +1383,10 @@
             <button type="button" class="reader-mini-btn" id="font-dec-btn" title="缩小字号">A-</button>
             <button type="button" class="reader-mini-btn" id="font-reset-btn" title="默认字号">A</button>
             <button type="button" class="reader-mini-btn" id="font-inc-btn" title="增大字号">A+</button>
+          </div>
+          <div class="font-size-group" role="group" aria-label="快捷跳转文首文末">
+            <button type="button" class="reader-mini-btn" id="reader-jump-top" title="回到文首" aria-label="回到文首">↑</button>
+            <button type="button" class="reader-mini-btn" id="reader-jump-bottom" title="空投直达文末" aria-label="直达文末">↓</button>
           </div>
           <button type="button" class="reader-icon-btn" id="reader-focus-btn" title="专注阅读模式 (隐藏目录)">
             <span>专注</span>
@@ -1491,10 +1516,10 @@ def message_passing(node_feats, adj):
   <!-- Modular Zero-Build Scripts (works seamlessly on GitHub Pages AND file://) -->
   <script defer src="js/posts-data.js?v=20261211m"></script>
   <script defer src="js/markdown.js?v=20261211k"></script>
-  <script defer src="js/audio.js?v=20261212d"></script>
+  <script defer src="js/audio.js?v=20261212e"></script>
   <script defer src="js/graph-canvas.js?v=20261212b"></script>
   <script defer src="js/gnn-encoder.js?v=20261212a"></script>
   <script defer src="js/ai-assistant.js?v=20261211j"></script>
-  <script defer src="js/main.js?v=20261212d"></script>
+  <script defer src="js/main.js?v=20261212e"></script>
 </body>
 </html>

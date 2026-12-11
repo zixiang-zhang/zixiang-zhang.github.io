@@ -154,6 +154,43 @@ window.ZBlog = window.ZBlog || {};
     playTone({ type: "sine", freq: 3136, dur: 0.25, vol: 0.025, delay: 0.72 });
   }
 
+  // Cute airy parachute canopy pop + celesta wind-chime cascade + soft cushion landing
+  function playParachute() {
+    if (!sfxEnabled) return;
+    var ac = ensureContext();
+    if (!ac) return;
+    try {
+      var now = ac.currentTime;
+      // 1. Soft canopy bloom "pop!"
+      playTone({ type: "sine", freq: 300, freqEnd: 620, dur: 0.085, vol: 0.05, delay: 0 });
+      // 2. Silky airy breeze drifting down
+      var src = ac.createBufferSource();
+      src.buffer = createPinkNoiseBuffer(ac);
+      var filter = ac.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.Q.value = 1.6;
+      filter.frequency.setValueAtTime(1450, now + 0.03);
+      filter.frequency.exponentialRampToValueAtTime(520, now + 0.44);
+      var g = ac.createGain();
+      g.gain.setValueAtTime(0.0001, now + 0.03);
+      g.gain.linearRampToValueAtTime(0.036, now + 0.11);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.46);
+      src.connect(filter);
+      filter.connect(g);
+      g.connect(ac.destination);
+      src.start(now + 0.03);
+      src.stop(now + 0.5);
+      // 3. Twinkling descending celesta pentatonic cascade (E6 -> C6 -> A5 -> G5)
+      playTone({ type: "sine", freq: 1318.5, dur: 0.19, vol: 0.032, delay: 0.06 });
+      playTone({ type: "sine", freq: 1046.5, dur: 0.21, vol: 0.030, delay: 0.13 });
+      playTone({ type: "sine", freq: 880.0,  dur: 0.23, vol: 0.028, delay: 0.20 });
+      playTone({ type: "sine", freq: 783.99, dur: 0.28, vol: 0.026, delay: 0.27 });
+      // 4. Cozy soft-cushion touchdown chime (C5 + G5 harmonic bell)
+      playTone({ type: "triangle", freq: 523.25, dur: 0.30, vol: 0.032, delay: 0.36 });
+      playTone({ type: "sine",     freq: 783.99, dur: 0.34, vol: 0.022, delay: 0.38 });
+    } catch (e) {}
+  }
+
   function playSparkle() {
     var notes = [659.25, 783.99, 1046.5, 1318.5];
     notes.forEach(function (n, idx) {
@@ -410,6 +447,7 @@ window.ZBlog = window.ZBlog || {};
     playPulse: playPulse,
     playPaperPlane: playPaperPlane,
     playLaunch: playLaunch,
+    playParachute: playParachute,
     playSparkle: playSparkle,
     playStream: playStream,
     pauseStream: pauseStream,
