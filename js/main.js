@@ -623,44 +623,268 @@
       });
     }
 
-    // 5.4 Cartoon Spinning Vinyl & Web Audio Visualizer
+    // 5.4 Cartoon Spinning Vinyl — Real 24h Chill Radio (SomaFM) + Full-Song Jukebox (Audius)
     var playBtn = document.getElementById("ambient-play-btn");
+    var prevBtn = document.getElementById("music-prev-btn");
+    var nextBtn = document.getElementById("music-next-btn");
     var vinylDeck = document.getElementById("vinyl-deck");
+    var vinylLabel = document.getElementById("vinyl-label");
     var statusTag = document.getElementById("synth-status-tag");
     var volSlider = document.getElementById("ambient-volume");
     var volLabel = document.getElementById("ambient-vol-label");
     var vizCanvas = document.getElementById("synth-visualizer");
-    var moodBtns = document.querySelectorAll(".synth-mode-btn");
-    var moodNames = { rain: "雨夜论文 · Lo-Fi Rain", cyber: "深夜代码 · Deep Synth", cosmos: "星图冥想 · Harmonic Pad" };
-    var activeMood = "rain";
+    var srcTabs = document.querySelectorAll("#music-source-tabs .music-src-tab");
+    var radioPanel = document.getElementById("music-radio-panel");
+    var jukeboxPanel = document.getElementById("music-jukebox-panel");
+    var stationBtns = document.querySelectorAll("#radio-station-grid .synth-mode-btn");
+    var npText = document.getElementById("np-text");
+    var jbForm = document.getElementById("jukebox-search-form");
+    var jbInput = document.getElementById("jukebox-search-input");
+    var jbTags = document.querySelectorAll("#jukebox-tags .jb-tag");
+    var jbList = document.getElementById("jukebox-list");
 
-    function syncVinylUI(playing) {
-      if (playBtn) playBtn.classList.toggle("is-playing", playing);
-      if (vinylDeck) vinylDeck.classList.toggle("is-playing", playing);
-      if (statusTag) statusTag.textContent = playing ? "PLAYING · " + moodNames[activeMood] : "点播放落下唱针";
+    var STATIONS = [
+      { id: "fluid",         name: "🎧 Lo-Fi 节拍",  desc: "SomaFM · Fluid（无广告 Lo-Fi 器乐节拍）", url: "https://ice1.somafm.com/fluid-128-mp3" },
+      { id: "groovesalad",   name: "🥗 轻松律动",    desc: "SomaFM · Groove Salad（经典写代码轻松电台）", url: "https://ice1.somafm.com/groovesalad-128-mp3" },
+      { id: "folkfwd",       name: "🎸 温暖民谣",    desc: "SomaFM · Folk Forward（原声吉他与独立民谣）", url: "https://ice1.somafm.com/folkfwd-128-mp3" },
+      { id: "sonicuniverse", name: "🎷 爵士咖啡",    desc: "SomaFM · Sonic Universe（轻松现代爵士）", url: "https://ice1.somafm.com/sonicuniverse-128-mp3" },
+      { id: "lush",          name: "🌙 温柔女声",    desc: "SomaFM · Lush（舒缓柔美梦幻人声）", url: "https://ice1.somafm.com/lush-128-mp3" },
+      { id: "indiepop",      name: "✨ 独立流行",    desc: "SomaFM · Indie Pop Rocks（清新轻松流行）", url: "https://ice1.somafm.com/indiepop-128-mp3" }
+    ];
+
+    var musicState = {
+      source: "radio",       // radio | jukebox
+      stationIdx: 0,
+      tracks: [],
+      trackIdx: -1,
+      jukeboxLoaded: false,
+      nowPlayingTitle: "",
+      npTimer: null
+    };
+
+    function formatDur(sec) {
+      var s = Math.max(0, Math.round(Number(sec) || 0));
+      return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
     }
 
-    if (playBtn) {
-      playBtn.addEventListener("click", function () {
-        var playing = Z.audio ? Z.audio.toggleAmbient() : false;
-        syncVinylUI(playing);
-        if (playing) {
-          showToast("唱针落下 · 正在播放「" + moodNames[activeMood] + "」", "💿");
-          sayMascot("黑胶转起来啦！戴上耳机读论文超沉浸 🎧");
+    function setVinylArtwork(imgUrl) {
+      if (!vinylLabel) return;
+      if (imgUrl) {
+        vinylLabel.style.backgroundImage = "url(" + imgUrl + ")";
+        vinylLabel.innerHTML = "";
+      } else {
+        vinylLabel.style.backgroundImage = "";
+        vinylLabel.innerHTML = "<span>Z</span>";
+      }
+    }
+
+    function fetchSomaNowPlaying(stationId) {
+      fetch("https://somafm.com/songs/" + stationId + ".json")
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          var song = data && data.songs && data.songs[0];
+          if (!song) return;
+          var st = STATIONS[musicState.stationIdx];
+          if (!st || st.id !== stationId || musicState.source !== "radio") return;
+          var label = song.title + " — " + song.artist;
+          musicState.nowPlayingTitle = label;
+          if (npText) npText.textContent = "正在播放：" + label;
+          if (statusTag && Z.audio && Z.audio.isPlaying()) statusTag.textContent = label;
+        })
+        .catch(function () {});
+    }
+
+    function playStation(idx) {
+      musicState.source = "radio";
+      musicState.stationIdx = (idx + STATIONS.length) % STATIONS.length;
+      var st = STATIONS[musicState.stationIdx];
+      stationBtns.forEach(function (b) {
+        b.classList.toggle("active", b.getAttribute("data-station") === st.id);
+      });
+      setVinylArtwork("");
+      if (npText) npText.textContent = st.desc;
+      if (statusTag) statusTag.textContent = "正在连接 " + st.name + "...";
+      if (Z.audio) Z.audio.playStream(st.url);
+      fetchSomaNowPlaying(st.id);
+      clearInterval(musicState.npTimer);
+      musicState.npTimer = setInterval(function () {
+        if (musicState.source === "radio" && Z.audio && Z.audio.isPlaying()) {
+          fetchSomaNowPlaying(STATIONS[musicState.stationIdx].id);
+        }
+      }, 45000);
+    }
+
+    function renderJukeboxTracks() {
+      if (!jbList) return;
+      if (!musicState.tracks.length) {
+        jbList.innerHTML = '<div class="jb-empty mono-muted">没找到相关歌曲，换个英文关键词如 lofi / piano / jazz 试试 ✨</div>';
+        return;
+      }
+      jbList.innerHTML = "";
+      musicState.tracks.forEach(function (tr, i) {
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "jb-track" + (musicState.source === "jukebox" && musicState.trackIdx === i ? " active" : "");
+        btn.innerHTML =
+          '<span class="jb-track-main">' +
+            '<span class="jb-track-title">' + escapeText(tr.title) + "</span>" +
+            '<span class="jb-track-artist">' + escapeText(tr.artist) + "</span>" +
+          "</span>" +
+          '<span class="jb-track-dur">' + formatDur(tr.duration) + "</span>";
+        btn.addEventListener("click", function () {
+          playJukeboxTrack(i);
+        });
+        jbList.appendChild(btn);
+      });
+    }
+
+    function playJukeboxTrack(idx) {
+      if (!musicState.tracks.length) return;
+      musicState.source = "jukebox";
+      musicState.trackIdx = (idx + musicState.tracks.length) % musicState.tracks.length;
+      var tr = musicState.tracks[musicState.trackIdx];
+      setVinylArtwork(tr.artwork || "");
+      musicState.nowPlayingTitle = tr.title + " — " + tr.artist;
+      if (statusTag) statusTag.textContent = "加载中：" + tr.title;
+      if (Z.audio) Z.audio.playStream(tr.streamUrl);
+      renderJukeboxTracks();
+    }
+
+    function searchAudiusTracks(query) {
+      if (!jbList) return;
+      jbList.innerHTML = '<div class="jb-empty mono-muted">正在从 Audius 免费曲库搜歌...</div>';
+      var q = encodeURIComponent(query || "lofi chill beats");
+      fetch("https://discoveryprovider.audius.co/v1/tracks/search?query=" + q + "&limit=12&app_name=zixiang_blog")
+        .then(function (r) { return r.json(); })
+        .then(function (json) {
+          var list = (json && json.data) || [];
+          musicState.tracks = list
+            .filter(function (t) { return t && t.id && t.duration > 35 && t.duration < 900; })
+            .slice(0, 10)
+            .map(function (t) {
+              return {
+                id: t.id,
+                title: t.title || "Untitled",
+                artist: (t.user && t.user.name) || "Audius Artist",
+                duration: t.duration || 0,
+                artwork: (t.artwork && (t.artwork["150x150"] || t.artwork["480x480"])) || "",
+                streamUrl: "https://discoveryprovider.audius.co/v1/tracks/" + t.id + "/stream?app_name=zixiang_blog"
+              };
+            });
+          musicState.jukeboxLoaded = true;
+          renderJukeboxTracks();
+        })
+        .catch(function () {
+          jbList.innerHTML = '<div class="jb-empty mono-muted">暂时连不上 Audius 曲库，可切回「24h 轻松电台」直接听 📻</div>';
+        });
+    }
+
+    if (Z.audio) {
+      Z.audio.onStateChange(function (status) {
+        var playing = status === "playing";
+        if (playBtn) playBtn.classList.toggle("is-playing", playing || status === "loading");
+        if (vinylDeck) vinylDeck.classList.toggle("is-playing", playing);
+        if (!statusTag) return;
+        if (status === "loading") {
+          statusTag.textContent = "缓冲中 · 正在连接音乐流...";
+        } else if (status === "playing") {
+          var st = STATIONS[musicState.stationIdx];
+          statusTag.textContent = musicState.nowPlayingTitle || (st ? st.name : "正在播放");
+        } else if (status === "error") {
+          statusTag.textContent = "该源暂不可用 · 请点下一首或换台";
+          showToast("当前音频流连接失败，试试切换下一个频道或歌曲 🎵", "⚠️");
+        } else {
+          statusTag.textContent = "已暂停 · 点播放落下唱针";
+        }
+      });
+
+      Z.audio.onEnded(function () {
+        if (musicState.source === "jukebox" && musicState.tracks.length > 0) {
+          playJukeboxTrack(musicState.trackIdx + 1);
         }
       });
     }
 
-    moodBtns.forEach(function (mb) {
-      mb.addEventListener("click", function () {
-        moodBtns.forEach(function (x) { x.classList.remove("active"); });
-        mb.classList.add("active");
-        activeMood = mb.getAttribute("data-mood") || "rain";
-        if (Z.audio) {
-          Z.audio.setMood(activeMood);
-          Z.audio.playTick();
-          syncVinylUI(Z.audio.isAmbientPlaying());
+    if (playBtn) {
+      playBtn.addEventListener("click", function () {
+        if (!Z.audio) return;
+        if (Z.audio.isPlaying()) {
+          Z.audio.pauseStream();
+        } else if (musicState.source === "jukebox" && musicState.tracks.length > 0) {
+          var idx = musicState.trackIdx >= 0 ? musicState.trackIdx : 0;
+          Z.audio.resumeOrPlay(musicState.tracks[idx].streamUrl);
+          if (musicState.trackIdx < 0) playJukeboxTrack(0);
+        } else {
+          var st = STATIONS[musicState.stationIdx];
+          playStation(musicState.stationIdx);
+          showToast("唱针落下 · 正在连线「" + st.name + "」", "💿");
+          sayMascot("已接入免费真实电台！切到「免费点歌」还能自己搜歌 🎧");
         }
+      });
+    }
+
+    if (prevBtn) {
+      prevBtn.addEventListener("click", function () {
+        if (musicState.source === "jukebox" && musicState.tracks.length > 0) {
+          playJukeboxTrack(musicState.trackIdx - 1);
+        } else {
+          playStation(musicState.stationIdx - 1);
+        }
+      });
+    }
+    if (nextBtn) {
+      nextBtn.addEventListener("click", function () {
+        if (musicState.source === "jukebox" && musicState.tracks.length > 0) {
+          playJukeboxTrack(musicState.trackIdx + 1);
+        } else {
+          playStation(musicState.stationIdx + 1);
+        }
+      });
+    }
+
+    stationBtns.forEach(function (sb) {
+      sb.addEventListener("click", function () {
+        var id = sb.getAttribute("data-station");
+        var idx = STATIONS.findIndex(function (s) { return s.id === id; });
+        if (idx !== -1) playStation(idx);
+      });
+    });
+
+    srcTabs.forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        var src = tab.getAttribute("data-src");
+        srcTabs.forEach(function (t) {
+          var act = t === tab;
+          t.classList.toggle("active", act);
+          t.setAttribute("aria-selected", String(act));
+        });
+        if (radioPanel) radioPanel.hidden = src !== "radio";
+        if (jukeboxPanel) jukeboxPanel.hidden = src !== "jukebox";
+        if (src === "jukebox" && !musicState.jukeboxLoaded) {
+          searchAudiusTracks("lofi chill beats");
+        }
+        if (Z.audio) Z.audio.playTick();
+      });
+    });
+
+    if (jbForm) {
+      jbForm.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var q = jbInput ? jbInput.value.trim() : "";
+        if (!q) return;
+        jbTags.forEach(function (t) { t.classList.remove("active"); });
+        searchAudiusTracks(q);
+      });
+    }
+
+    jbTags.forEach(function (tag) {
+      tag.addEventListener("click", function () {
+        jbTags.forEach(function (t) { t.classList.remove("active"); });
+        tag.classList.add("active");
+        var q = tag.getAttribute("data-q") || "lofi chill beats";
+        if (jbInput) jbInput.value = "";
+        searchAudiusTracks(q);
+        if (Z.audio) Z.audio.playTick();
       });
     });
 
@@ -672,7 +896,7 @@
       });
     }
 
-    // Live Wave Bars Visualizer
+    // Live Wave Bars Visualizer (real FFT beat response + lively fallback when streaming)
     if (vizCanvas) {
       var vctx = vizCanvas.getContext("2d");
       var freqBuf = new Uint8Array(32);
@@ -690,15 +914,21 @@
         }
         var w = vizCanvas.width, h = vizCanvas.height;
         vctx.clearRect(0, 0, w, h);
-        var hasAudio = Z.audio && Z.audio.getFrequencyData(freqBuf);
-        phase += 0.05;
+        var hasFFT = Z.audio && Z.audio.getFrequencyData(freqBuf);
+        var playing = Z.audio && Z.audio.isPlaying();
+        phase += playing ? 0.11 : 0.045;
         var bars = 24;
         var barW = (w - 24) / bars;
 
         for (var i = 0; i < bars; i++) {
-          var val = hasAudio
-            ? (freqBuf[i] / 255)
-            : (0.14 + Math.sin(phase + i * 0.45) * 0.08 + Math.cos(phase * 0.7 - i * 0.3) * 0.05);
+          var val;
+          if (hasFFT) {
+            val = freqBuf[i] / 255;
+          } else if (playing) {
+            val = 0.28 + Math.abs(Math.sin(phase + i * 0.42)) * 0.48 + Math.abs(Math.cos(phase * 1.3 - i * 0.27)) * 0.18;
+          } else {
+            val = 0.14 + Math.sin(phase + i * 0.45) * 0.08 + Math.cos(phase * 0.7 - i * 0.3) * 0.05;
+          }
           var bh = Math.max(4, val * (h - 22));
           var x = 12 + i * barW;
           var y = (h - 14 - bh) * 0.5 + 4;

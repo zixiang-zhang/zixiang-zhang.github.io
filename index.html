@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Serif+SC:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="css/style.css?v=20261212b">
+  <link rel="stylesheet" href="css/style.css?v=20261212c">
 
   <!-- Prevent theme flash on load -->
   <script>
@@ -452,18 +452,22 @@
           </div>
         </article>
 
-        <!-- Bento B: Cartoon Spinning Vinyl Turntable & Ambient Soundscape -->
+        <!-- Bento B: Cartoon Spinning Vinyl Turntable — Real Free Chill Radio (SomaFM) & Song Picker (Audius) -->
         <article class="bento-card bento-synth spotlight-card tilt-card reveal-up" style="--delay: 0.08s">
           <div class="card-glow" aria-hidden="true"></div>
           <div class="bento-head">
             <div>
-              <span class="bento-kicker">CARTOON VINYL SYNTH</span>
-              <h3>黑胶专注氛围唱机</h3>
+              <span class="bento-kicker">LIVE VINYL RADIO &amp; JUKEBOX</span>
+              <h3>黑胶轻松电台 &amp; 点歌台</h3>
             </div>
-            <button class="synth-play-btn magnetic" id="ambient-play-btn" type="button" aria-label="播放或暂停专注背景音乐" data-cursor="PLAY">
-              <svg class="icon-play" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
-              <svg class="icon-pause" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg>
-            </button>
+            <div class="synth-transport">
+              <button class="mini-round-btn" id="music-prev-btn" type="button" title="上一首 / 上一个频道" aria-label="上一首">⏮</button>
+              <button class="synth-play-btn magnetic" id="ambient-play-btn" type="button" aria-label="播放或暂停音乐" data-cursor="PLAY">
+                <svg class="icon-play" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+                <svg class="icon-pause" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg>
+              </button>
+              <button class="mini-round-btn" id="music-next-btn" type="button" title="下一首 / 下一个频道" aria-label="下一首">⏭</button>
+            </div>
           </div>
 
           <div class="vinyl-synth-deck" id="vinyl-deck">
@@ -471,7 +475,7 @@
             <div class="vinyl-player" aria-hidden="true">
               <div class="vinyl-disc">
                 <div class="vinyl-grooves"></div>
-                <div class="vinyl-label">
+                <div class="vinyl-label" id="vinyl-label">
                   <span>Z</span>
                 </div>
               </div>
@@ -488,20 +492,53 @@
 
             <div class="synth-visualizer-wrap">
               <canvas id="synth-visualizer" width="240" height="72"></canvas>
-              <span class="synth-status-tag" id="synth-status-tag">点播放落下唱针</span>
+              <span class="synth-status-tag" id="synth-status-tag">点播放落下唱针 · 免费真实歌源</span>
             </div>
           </div>
 
-          <div class="synth-modes" role="group" aria-label="氛围声景模式">
-            <button class="synth-mode-btn active" data-mood="rain" type="button">🌧 雨夜论文</button>
-            <button class="synth-mode-btn" data-mood="cyber" type="button">⚡ 深夜代码</button>
-            <button class="synth-mode-btn" data-mood="cosmos" type="button">✦ 星图冥想</button>
+          <!-- Source Switcher: 24h Ad-Free Radio vs Full-Song Search Jukebox -->
+          <div class="music-source-tabs" id="music-source-tabs" role="tablist">
+            <button type="button" class="music-src-tab active" data-src="radio" role="tab" aria-selected="true">📻 24h 轻松电台</button>
+            <button type="button" class="music-src-tab" data-src="jukebox" role="tab" aria-selected="false">🔍 免费点歌 (Audius)</button>
+          </div>
+
+          <!-- Panel 1: Curated SomaFM Ad-Free 24/7 Real Chill Music Channels -->
+          <div class="music-panel" id="music-radio-panel">
+            <div class="radio-station-grid" id="radio-station-grid" role="group" aria-label="精选轻松音乐电台">
+              <button class="synth-mode-btn active" data-station="fluid" type="button">🎧 Lo-Fi 节拍</button>
+              <button class="synth-mode-btn" data-station="groovesalad" type="button">🥗 轻松律动</button>
+              <button class="synth-mode-btn" data-station="folkfwd" type="button">🎸 温暖民谣</button>
+              <button class="synth-mode-btn" data-station="sonicuniverse" type="button">🎷 爵士咖啡</button>
+              <button class="synth-mode-btn" data-station="lush" type="button">🌙 温柔女声</button>
+              <button class="synth-mode-btn" data-station="indiepop" type="button">✨ 独立流行</button>
+            </div>
+            <div class="now-playing-bar" id="now-playing-bar">
+              <span class="np-dot"></span>
+              <span class="np-text" id="np-text">SomaFM · Fluid（无广告 Lo-Fi 器乐节拍）</span>
+            </div>
+          </div>
+
+          <!-- Panel 2: Free Full-Track Search & Clickable Playlist (Audius Open Music) -->
+          <div class="music-panel" id="music-jukebox-panel" hidden>
+            <form class="jukebox-search-row" id="jukebox-search-form">
+              <input type="search" id="jukebox-search-input" placeholder="搜轻松的歌：lofi / piano / jazz / acoustic..." aria-label="搜索免费歌曲">
+              <button type="submit" class="jukebox-go-btn">搜歌</button>
+            </form>
+            <div class="jukebox-tags" id="jukebox-tags">
+              <button type="button" class="jb-tag active" data-q="lofi chill beats">☕ Lo-Fi</button>
+              <button type="button" class="jb-tag" data-q="relaxing piano">🎹 轻钢琴</button>
+              <button type="button" class="jb-tag" data-q="chill jazz cafe">🎷 爵士</button>
+              <button type="button" class="jb-tag" data-q="acoustic guitar chill">🎸 吉他</button>
+            </div>
+            <div class="jukebox-list" id="jukebox-list" aria-live="polite">
+              <div class="jb-empty mono-muted">正在加载免费轻松歌单...</div>
+            </div>
           </div>
 
           <div class="synth-volume-row">
             <span class="mono-muted">VOL</span>
-            <input type="range" id="ambient-volume" min="0" max="100" value="42" aria-label="氛围音量">
-            <span class="mono-muted" id="ambient-vol-label">42%</span>
+            <input type="range" id="ambient-volume" min="0" max="100" value="55" aria-label="音乐音量">
+            <span class="mono-muted" id="ambient-vol-label">55%</span>
           </div>
         </article>
 
@@ -1433,10 +1470,10 @@ def message_passing(node_feats, adj):
   <!-- Modular Zero-Build Scripts (works seamlessly on GitHub Pages AND file://) -->
   <script defer src="js/posts-data.js?v=20261211m"></script>
   <script defer src="js/markdown.js?v=20261211k"></script>
-  <script defer src="js/audio.js?v=20261212a"></script>
+  <script defer src="js/audio.js?v=20261212c"></script>
   <script defer src="js/graph-canvas.js?v=20261212b"></script>
   <script defer src="js/gnn-encoder.js?v=20261212a"></script>
   <script defer src="js/ai-assistant.js?v=20261211j"></script>
-  <script defer src="js/main.js?v=20261212a"></script>
+  <script defer src="js/main.js?v=20261212c"></script>
 </body>
 </html>
