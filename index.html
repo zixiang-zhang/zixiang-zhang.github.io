@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Serif+SC:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="css/style.css?v=20261211c">
+  <link rel="stylesheet" href="css/style.css?v=20261211h">
 
   <!-- Prevent theme flash on load -->
   <script>
@@ -1019,12 +1019,83 @@
     </div>
   </footer>
 
-  <!-- ★ CARTOON EYE-TRACKING AI AGENT MASCOT ("GRAPHBOT") ★ -->
+  <!-- ★ CARTOON EYE-TRACKING AI AGENT MASCOT & DEEPSEEK CHAT ASSISTANT ("GRAPHBOT") ★ -->
   <div class="mascot-dock" id="mascot-dock">
+    <!-- Floating DeepSeek AI Chat Panel -->
+    <section class="ai-chat-panel" id="ai-chat-panel" aria-label="小图 AI 网页问答助手" hidden>
+      <header class="ai-chat-head">
+        <div class="ai-head-id">
+          <span class="ai-mini-avatar" aria-hidden="true">🤖</span>
+          <div>
+            <div class="ai-head-title-row">
+              <strong>小图 · AI 助手</strong>
+              <span class="ai-status-badge" id="ai-status-badge">DeepSeek</span>
+            </div>
+            <span class="ai-head-sub mono-muted" id="ai-head-sub">了解本站文章 · 支持网页联动控制</span>
+          </div>
+        </div>
+        <div class="ai-head-actions">
+          <button type="button" class="ai-icon-btn" id="ai-model-toggle" title="切换 DeepSeek-V3 / R1 推理模型">V3</button>
+          <button type="button" class="ai-icon-btn" id="ai-clear-btn" title="清空对话">🗑</button>
+          <button type="button" class="ai-icon-btn" id="ai-settings-btn" title="配置 DeepSeek API / 代理">⚙️</button>
+          <button type="button" class="ai-icon-btn" id="ai-close-btn" aria-label="收起助手">×</button>
+        </div>
+      </header>
+
+      <!-- Inline Secure API / Proxy Settings Drawer (never committed to GitHub!) -->
+      <div class="ai-settings-drawer" id="ai-settings-drawer" hidden>
+        <div class="ai-settings-notice">
+          🔒 <strong>安全说明</strong>：本站为公开静态仓库，API Key 绝不写死在公开源码中。可填入<strong>免费 Cloudflare 代理地址</strong>供所有访客使用，或在下方填入个人 Key（仅存于当前浏览器本地 <code>localStorage</code>）。
+        </div>
+        <label class="ai-field">
+          <span>方式 1 · 公开代理地址（推荐，参考仓库 <code>worker/deepseek-proxy.js</code>）</span>
+          <input type="url" id="ai-proxy-input" placeholder="https://your-worker.workers.dev (留空则使用方式 2)">
+        </label>
+        <label class="ai-field">
+          <span>方式 2 · 本地直连 DeepSeek API Key（仅存本机浏览器）</span>
+          <input type="password" id="ai-key-input" placeholder="sk-xxxxxxxxxxxxxxxx" autocomplete="off">
+        </label>
+        <label class="ai-field">
+          <span>模型选择</span>
+          <select id="ai-model-select">
+            <option value="deepseek-chat">deepseek-chat (DeepSeek-V3 · 极速对话)</option>
+            <option value="deepseek-reasoner">deepseek-reasoner (DeepSeek-R1 · 深度思考)</option>
+          </select>
+        </label>
+        <div class="ai-settings-actions">
+          <button type="button" class="btn-primary compact" id="ai-save-settings-btn">保存并启用</button>
+          <button type="button" class="btn-ghost compact" id="ai-clear-key-btn">清除本地 Key</button>
+        </div>
+      </div>
+
+      <!-- Chat Message Stream -->
+      <div class="ai-chat-messages" id="ai-chat-messages" aria-live="polite">
+        <!-- Populated by js/ai-assistant.js -->
+      </div>
+
+      <!-- Quick Starter Prompt Chips -->
+      <div class="ai-quick-prompts" id="ai-quick-prompts">
+        <button type="button" class="ai-chip" data-prompt="介绍一下 Zixiang 和这个博客有什么好玩的功能？">✨ 介绍本站</button>
+        <button type="button" class="ai-chip" data-prompt="用通俗易懂的直觉解释什么是 GNN 消息传递和过平滑？">🧠 讲讲 GNN</button>
+        <button type="button" class="ai-chip" data-prompt="帮我总结站里关于 AI Agent 架构的文章核心要点">🤖 总结 Agent</button>
+        <button type="button" class="ai-chip" data-prompt="帮我把网站切换到白天模式，并打开 GNN 沙盒带我看看">☀️ 联动网页</button>
+      </div>
+
+      <!-- Input Composer -->
+      <form class="ai-chat-form" id="ai-chat-form">
+        <textarea id="ai-chat-input" rows="1" placeholder="问我任何问题，或让我帮你操作网页... (Enter 发送)" aria-label="输入问题"></textarea>
+        <button type="submit" class="ai-send-btn" id="ai-send-btn" aria-label="发送消息">
+          <svg class="icon-send" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          <svg class="icon-stop" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>
+        </button>
+      </form>
+    </section>
+
     <div class="mascot-bubble" id="mascot-bubble" hidden>
-      <span id="mascot-speech">嗨！试着拖动右上角的太阳滑块切换昼夜 ✨</span>
+      <span id="mascot-speech">嗨！点我可以打开 DeepSeek AI 问答助手 ✨</span>
     </div>
-    <button class="mascot-btn" id="mascot-btn" type="button" aria-label="与小图 AI 助手互动" data-cursor="POKE">
+    <button class="mascot-btn" id="mascot-btn" type="button" aria-label="打开小图 AI 问答助手" aria-expanded="false" data-cursor="CHAT">
+      <span class="mascot-online-tag" aria-hidden="true">AI</span>
       <svg class="mascot-svg" viewBox="0 0 72 72" aria-hidden="true">
         <defs>
           <linearGradient id="bot-shell" x1="0" y1="0" x2="1" y2="1">
@@ -1233,10 +1304,11 @@ def message_passing(node_feats, adj):
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
   <!-- Modular Zero-Build Scripts (works seamlessly on GitHub Pages AND file://) -->
-  <script defer src="js/posts-data.js"></script>
+  <script defer src="js/posts-data.js?v=20261211h"></script>
   <script defer src="js/markdown.js"></script>
   <script defer src="js/audio.js?v=20261211d"></script>
   <script defer src="js/graph-canvas.js?v=20261211g"></script>
-  <script defer src="js/main.js?v=20261211c"></script>
+  <script defer src="js/ai-assistant.js?v=20261211h"></script>
+  <script defer src="js/main.js?v=20261211h"></script>
 </body>
 </html>

@@ -46,6 +46,7 @@
   var bgController = null;
   var heroGraphController = null;
   var gnnController = null;
+  var aiAssistantController = null;
 
   /* ========================================================================
      UTILITIES: TOASTS, PARTICLE BURSTS, CLIPBOARD & SCRAMBLE TEXT
@@ -1638,6 +1639,12 @@
           printLine("⚡ 已向 GNN 沙盒发送 1 层消息传递指令！", "term-cyan");
           break;
 
+        case "ai":
+        case "chat":
+          if (aiAssistantController) aiAssistantController.open();
+          printLine("🤖 已为你打开左下角「小图 DeepSeek AI 助手」！", "term-emerald");
+          break;
+
         case "overdrive":
           if (window.ZBlog._setOverdrive) window.ZBlog._setOverdrive(!state.overdrive);
           printLine(state.overdrive ? "🚀 OVERDRIVE ENGAGED!" : "已退出超频模式。", "term-amber");
@@ -1724,6 +1731,7 @@
       });
 
       list.push(
+        { group: "快捷操作", label: "🤖 打开小图 DeepSeek AI 助手", sub: "AI Chat", keywords: "ai chat deepseek bot 问答 助手", action: function () { if (aiAssistantController) aiAssistantController.open(); } },
         { group: "快捷操作", label: "☀️ 切换到晴朗白昼模式", sub: "Light Theme", keywords: "day light theme 白天", action: function () { commitThemeWithRipple("light", window.innerWidth * 0.85, 36); } },
         { group: "快捷操作", label: "🌙 切换到深夜星图模式", sub: "Dark Theme", keywords: "night dark theme 黑夜", action: function () { commitThemeWithRipple("dark", window.innerWidth * 0.85, 36); } },
         { group: "快捷操作", label: "⚡ 切换星海超频特效 (Overdrive)", sub: "FX", keywords: "overdrive warp 特效", action: function () { if (window.ZBlog._setOverdrive) window.ZBlog._setOverdrive(!state.overdrive); } },
@@ -1831,6 +1839,7 @@
       if (e.key === "Escape") {
         if (!overlay.hidden) closePalette();
         else if (readerOverlay && !readerOverlay.hidden) closeArticleReader();
+        else if (aiAssistantController && aiAssistantController.isOpen()) aiAssistantController.close();
         else {
           var comp = document.getElementById("composer-overlay");
           if (comp && !comp.hidden) {
@@ -1865,6 +1874,7 @@
 
   function sayMascot(text) {
     if (!mascotBubble || !mascotSpeech) return;
+    if (aiAssistantController && aiAssistantController.isOpen()) return;
     mascotSpeech.textContent = text;
     mascotBubble.hidden = false;
     clearTimeout(mascotTimer);
@@ -1876,15 +1886,6 @@
   function initMascotAndTimer() {
     var mascotBtn = document.getElementById("mascot-btn");
     var botEyes = document.getElementById("bot-eyes");
-    var lines = [
-      "嗨！按住右上角太阳/月亮滑块慢慢左右拖，可以看到日落晚霞哦 🌅",
-      "往左拉是清爽白昼，往右拉是星图黑夜，我还会自动戴墨镜 😎",
-      "工作台里有黑胶唱机、弹性引力滑块和 3D 解压按键，快去戳戳！",
-      "文章区支持 3D Cover Flow 立体轮播，点击两边卡片就能丝滑切换 ✨",
-      "往下滑还能亲手玩 GNN 消息传递沙盒，点击空白就能长出新节点！",
-      "按下 Ctrl+K 或 ⌘K 可以一秒唤出全局命令面板 ⚡"
-    ];
-    var lineIdx = 0;
 
     // Eye tracking pointer
     window.addEventListener("pointermove", function (e) {
@@ -1905,16 +1906,16 @@
         void mascotBtn.offsetWidth;
         mascotBtn.classList.add("is-bouncing");
         var rect = mascotBtn.getBoundingClientRect();
-        spawnBurst(rect.left + rect.width / 2, rect.top + 8, 10, ["✨", "♥", "✦", "⚡"]);
-        if (Z.audio) Z.audio.playClap(lineIdx);
-        sayMascot(lines[lineIdx % lines.length]);
-        lineIdx++;
+        spawnBurst(rect.left + rect.width / 2, rect.top + 8, 10, ["✨", "🤖", "✦", "⚡"]);
+        if (aiAssistantController) {
+          aiAssistantController.toggle();
+        }
       });
     }
 
     // Friendly welcome bubble 3.2s after load
     setTimeout(function () {
-      sayMascot("欢迎来到 Zixiang 的星图博客！试着左右拖动顶部 ☀️/🌙 卡通滑块吧 ✨");
+      sayMascot("嗨！点我打开 DeepSeek AI 问答助手，还能让我帮你控制网页 ✨");
     }, 3200);
 
     // Session Uptime Counter
@@ -1958,6 +1959,35 @@
     initReaderAndComposer();
     initTerminal();
     initCommandPalette();
+
+    if (Z.aiAssistant) {
+      aiAssistantController = Z.aiAssistant.init({
+        setTheme: function (mode) {
+          commitThemeWithRipple(mode === "light" ? "light" : "dark", window.innerWidth * 0.84, 36);
+        },
+        openPost: function (slug) {
+          openArticleReader(slug);
+        },
+        scrollTo: function (target) {
+          var map = { hero: "hero", about: "about", articles: "articles", lab: "lab", terminal: "terminal-section" };
+          var el = document.getElementById(map[target] || target);
+          if (el) el.scrollIntoView({ behavior: "smooth" });
+        },
+        toggleMusic: function () {
+          var btn = document.getElementById("ambient-play-btn");
+          if (btn) btn.click();
+        },
+        stepGnn: function () {
+          if (gnnController) gnnController.step();
+        },
+        toggleOverdrive: function () {
+          if (window.ZBlog._setOverdrive) window.ZBlog._setOverdrive(!state.overdrive);
+        },
+        copy: copyToClipboard,
+        toast: showToast
+      });
+    }
+
     initMascotAndTimer();
 
     // Support direct permalink hash like #post/how-this-site-is-deployed

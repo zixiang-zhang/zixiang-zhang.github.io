@@ -15,6 +15,13 @@ window.ZBlog.SITE_CONFIG = {
   bio: "在读学生，正在学 AI Agent、图神经网络和各种把论文读懂的方法。"
 };
 
+// AI 网页助手公开配置（切勿在此处直接填写 sk- 开头的明文 API Key！）
+// 部署 worker/deepseek-proxy.js 到 Cloudflare Workers 后，把 Worker URL 填到 proxyUrl 即可让全站访客安全使用 DeepSeek
+window.ZBlog.AI_CONFIG = {
+  proxyUrl: "",
+  defaultModel: "deepseek-chat"
+};
+
 window.ZBlog.MOTTOS = [
   {
     text: "把搞懂的东西写下来，把没搞懂的也写下来。",

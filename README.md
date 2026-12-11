@@ -14,9 +14,16 @@
   - 弹性橡皮筋滑块（拉到头会物理拉伸，实时控制背景星轨流速）
   - 3D 机械超频拨杆（Overdrive 粒子加速）与 3D 解压礼花按键
   - 起飞纸飞机邮箱复制按钮 & 点火升空小火箭返回顶部按钮
-  - 跟随鼠标转眼珠的小图 AI 助手（白昼模式自动戴墨镜 😎）
+  - 跟随鼠标转眼珠的小图 AI 助手（白昼模式自动戴墨镜 😎，点击展开 **DeepSeek-V3 / R1 实时流式网页问答助手**，还能联动控制切换昼夜/打开文章/触发 GNN 沙盒）
 - **🧪 可交互 GNN 消息传递沙盒**：点击空白加节点、拖拽拓扑、点击节点注入特征，并实时观察特征扩散与 Dirichlet Energy（过平滑直觉）。
 - **💻 极客交互终端 & `⌘K / Ctrl+K` 全局命令面板** + **✍️ 内置 Markdown 写作与导出工坊**。
+
+## 🤖 配置小图 DeepSeek 网页助手（安全不泄露 Key）
+
+由于 GitHub Pages 是公开仓库，**切勿把 `sk-` 开头的明文 API Key 直接提交到源码中**。小图助手支持两种安全用法：
+
+1. **方式一（推荐 · 全站访客可用）**：将 [worker/deepseek-proxy.js](worker/deepseek-proxy.js) 粘贴部署到免费 Cloudflare Workers，在 Cloudflare 后台 `Variables and Secrets` 添加加密环境变量 `DEEPSEEK_API_KEY`，然后把生成的 `https://xxx.workers.dev` 填入 `js/posts-data.js` 的 `AI_CONFIG.proxyUrl` 并推送。
+2. **方式二（个人本地即用）**：直接点击网页左下角小图机器人 -> 右上角 **⚙️** -> 填入 DeepSeek API Key，仅保存在当前浏览器 `localStorage` 中，绝不会上传到 GitHub。
 
 ## 🚀 30 秒发布新文章
 
