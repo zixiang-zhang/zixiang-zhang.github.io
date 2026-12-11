@@ -3110,11 +3110,17 @@ html[data-theme="dark"] .thumb-halo {
 }
 
 .gnn-presets,
+.gnn-speed,
 .gnn-actions {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+.gnn-speed-label {
+  font-size: 0.82rem;
+  color: var(--text-secondary);
 }
 
 .preset-btn {

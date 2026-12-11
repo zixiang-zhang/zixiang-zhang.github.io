@@ -535,7 +535,8 @@ window.ZBlog = window.ZBlog || {};
     var autoBtn = document.getElementById("gnn-auto-btn");
     var injectBtn = document.getElementById("gnn-inject-btn");
     var resetBtn = document.getElementById("gnn-reset-btn");
-    var presetBtns = document.querySelectorAll(".preset-btn");
+    var presetBtns = document.querySelectorAll(".gnn-presets .preset-btn");
+    var speedBtns = document.querySelectorAll(".gnn-speed .speed-btn");
 
     var width = 0, height = 0, dpr = 1;
     var nodes = [];
@@ -544,6 +545,11 @@ window.ZBlog = window.ZBlog || {};
     var layerCount = 0;
     var currentPreset = "smallworld";
     var autoTimer = null;
+    // Playback speed multiplier: 0.5 = slow motion, 1 = normal, 2 = fast.
+    // All sandbox timings below are divided/multiplied by this factor.
+    var speedFactor = 1;
+    var stepBusy = false;
+    var generation = 0;
     var draggingNode = null;
     var dragMoved = false;
     var pointerStart = { x: 0, y: 0 };
@@ -591,6 +597,8 @@ window.ZBlog = window.ZBlog || {};
 
     function buildPreset(name) {
       currentPreset = name;
+      generation++;
+      stepBusy = false;
       nodes = [];
       edges = [];
       signals = [];
@@ -671,7 +679,9 @@ window.ZBlog = window.ZBlog || {};
     }
 
     function runMessagePassingStep() {
-      if (nodes.length === 0) return;
+      if (nodes.length === 0 || stepBusy) return;
+      stepBusy = true;
+      var gen = generation;
 
       // Launch visual light packets along all edges
       for (var e = 0; e < edges.length; e++) {
@@ -682,41 +692,47 @@ window.ZBlog = window.ZBlog || {};
 
       if (window.ZBlog.audio) window.ZBlog.audio.playPulse();
 
-      // Apply normalized mean aggregation after packets travel halfway
+      // Apply aggregation once packets have mostly arrived (~1s at 1x,
+      // packets take ~1.4s end to end). Node colors then lerp smoothly
+      // toward the aggregated feature instead of snapping in one frame.
       setTimeout(function () {
+        if (gen !== generation) return; // preset/reset happened meanwhile
+        stepBusy = false;
         var nextFeats = nodes.map(function (nd, idx) {
+          var cur = nd.targetFeat || nd.feat;
           var neighbors = [];
           for (var j = 0; j < edges.length; j++) {
             if (edges[j][0] === idx) neighbors.push(edges[j][1]);
             else if (edges[j][1] === idx) neighbors.push(edges[j][0]);
           }
-          if (neighbors.length === 0) return nd.feat.slice();
+          if (neighbors.length === 0) return cur.slice();
 
           var sumR = 0, sumG = 0, sumB = 0;
           neighbors.forEach(function (ni) {
-            sumR += nodes[ni].feat[0];
-            sumG += nodes[ni].feat[1];
-            sumB += nodes[ni].feat[2];
+            var nf = nodes[ni].targetFeat || nodes[ni].feat;
+            sumR += nf[0];
+            sumG += nf[1];
+            sumB += nf[2];
           });
           var avgR = sumR / neighbors.length;
           var avgG = sumG / neighbors.length;
           var avgB = sumB / neighbors.length;
 
-          // Self-loop 0.36 + neighbor aggregation 0.64
+          // Self-loop 0.6 + neighbor aggregation 0.4 (gentler oversmoothing)
           return [
-            nd.feat[0] * 0.36 + avgR * 0.64,
-            nd.feat[1] * 0.36 + avgG * 0.64,
-            nd.feat[2] * 0.36 + avgB * 0.64
+            cur[0] * 0.6 + avgR * 0.4,
+            cur[1] * 0.6 + avgG * 0.4,
+            cur[2] * 0.6 + avgB * 0.4
           ];
         });
 
         nodes.forEach(function (nd, i) {
-          nd.feat = nextFeats[i];
+          nd.targetFeat = nextFeats[i];
           nd.pulse = 1;
         });
         layerCount++;
         updateHUD();
-      }, 260);
+      }, 1000 / speedFactor);
     }
 
     function injectSignal(nodeIndex) {
@@ -724,6 +740,7 @@ window.ZBlog = window.ZBlog || {};
       var idx = typeof nodeIndex === "number" ? nodeIndex : Math.floor(Math.random() * nodes.length);
       var pick = vibrantPalette[Math.floor(Math.random() * vibrantPalette.length)];
       nodes[idx].feat = pick.slice();
+      nodes[idx].targetFeat = pick.slice();
       nodes[idx].pulse = 1.4;
       updateHUD();
       if (window.ZBlog.audio) window.ZBlog.audio.playTick();
@@ -795,6 +812,11 @@ window.ZBlog = window.ZBlog || {};
         if (window.ZBlog.audio) window.ZBlog.audio.playClick();
       });
     }
+    function startAutoTimer() {
+      // One layer every ~2.6s at 1x, so each propagation can be watched.
+      autoTimer = setInterval(runMessagePassingStep, 2600 / speedFactor);
+    }
+
     if (autoBtn) {
       autoBtn.addEventListener("click", function () {
         if (autoTimer) {
@@ -803,11 +825,24 @@ window.ZBlog = window.ZBlog || {};
           autoBtn.querySelector("span").textContent = "⟳ 自动演进";
         } else {
           runMessagePassingStep();
-          autoTimer = setInterval(runMessagePassingStep, 1250);
+          startAutoTimer();
           autoBtn.querySelector("span").textContent = "⏸ 暂停演进";
         }
       });
     }
+
+    speedBtns.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        speedBtns.forEach(function (b) { b.classList.remove("active"); });
+        btn.classList.add("active");
+        speedFactor = parseFloat(btn.getAttribute("data-speed")) || 1;
+        if (autoTimer) {
+          clearInterval(autoTimer);
+          startAutoTimer();
+        }
+        if (window.ZBlog.audio) window.ZBlog.audio.playTick();
+      });
+    });
 
     presetBtns.forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -861,10 +896,10 @@ window.ZBlog = window.ZBlog || {};
         ctx.stroke();
       }
 
-      // Update & draw flying feature packets
+      // Update & draw flying feature packets (~1.4s end to end at 1x)
       for (var s = signals.length - 1; s >= 0; s--) {
         var sg = signals[s];
-        sg.t += 0.042;
+        sg.t += 0.012 * speedFactor;
         if (sg.t >= 1) {
           signals.splice(s, 1);
           continue;
@@ -882,10 +917,28 @@ window.ZBlog = window.ZBlog || {};
         ctx.shadowBlur = 0;
       }
 
+      // Ease node colors toward their aggregated target feature
+      var transitioning = false;
+      for (var n = 0; n < nodes.length; n++) {
+        var tn = nodes[n];
+        if (!tn.targetFeat) continue;
+        var ease = Math.min(1, 0.045 * speedFactor);
+        for (var ch = 0; ch < 3; ch++) {
+          var diff = tn.targetFeat[ch] - tn.feat[ch];
+          if (Math.abs(diff) > 0.4) {
+            tn.feat[ch] += diff * ease;
+            transitioning = true;
+          } else {
+            tn.feat[ch] = tn.targetFeat[ch];
+          }
+        }
+      }
+      if (transitioning) updateHUD();
+
       // Draw nodes
       for (var i = 0; i < nodes.length; i++) {
         var nd = nodes[i];
-        nd.pulse *= 0.92;
+        nd.pulse *= 0.96;
         var r = 13 + nd.pulse * 5;
 
         // Halo
