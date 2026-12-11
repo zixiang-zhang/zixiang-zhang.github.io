@@ -2730,9 +2730,201 @@ html[data-theme="dark"] .thumb-halo {
   border: none;
   background: transparent;
   outline: none;
-  width: 195px;
-  font-size: 0.84rem;
+  width: 240px;
+  font-size: 0.83rem;
   color: var(--text-primary);
+}
+
+.search-clear-btn {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: none;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  line-height: 1;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+}
+.search-clear-btn[hidden] { display: none; }
+.search-clear-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+
+.sort-select-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  transition: border-color 0.2s ease;
+}
+
+.sort-select-wrap:focus-within,
+.sort-select-wrap:hover {
+  border-color: var(--border-glow);
+}
+
+#article-sort-select {
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  font-weight: 500;
+  outline: none;
+  cursor: pointer;
+  padding-right: 4px;
+}
+
+#article-sort-select option {
+  background: var(--bg-card-solid);
+  color: var(--text-primary);
+}
+
+/* Date Archive Sub-bar & Live Match Status */
+.archive-subbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: -14px 0 26px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+}
+
+.date-pills {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.date-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  transition: all 0.22s var(--ease-spring);
+}
+
+.date-pill:hover {
+  border-color: var(--accent-cyan);
+  color: var(--text-primary);
+}
+
+.date-pill.active {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: var(--accent-cyan);
+  color: var(--accent-cyan);
+  font-weight: 600;
+}
+
+.date-pill .d-cnt {
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  font-size: 0.7rem;
+  opacity: 0.85;
+}
+
+.archive-status-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.reset-filter-btn {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(251, 113, 133, 0.4);
+  background: rgba(251, 113, 133, 0.12);
+  color: var(--accent-rose);
+  font-size: 0.74rem;
+  font-weight: 600;
+  transition: all 0.2s ease;
+}
+.reset-filter-btn[hidden] { display: none; }
+.reset-filter-btn:hover { background: rgba(251, 113, 133, 0.24); }
+
+/* Search Highlight & Body Match Badge */
+mark.search-hit {
+  background: rgba(56, 189, 248, 0.26);
+  color: inherit;
+  padding: 0 3px;
+  border-radius: 4px;
+}
+
+.body-match-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(52, 211, 153, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.3);
+  font-family: var(--font-mono);
+  font-size: 0.69rem;
+  color: var(--accent-emerald);
+  align-self: flex-start;
+}
+
+/* Date-Grouped Timeline Headers in List View */
+.timeline-group {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  position: relative;
+  padding-left: 22px;
+  border-left: 2px solid var(--border-subtle);
+  margin-left: 8px;
+}
+
+.timeline-group-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: -30px;
+  margin-bottom: 2px;
+}
+
+.timeline-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--bg-base);
+  border: 3px solid var(--accent-cyan);
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.55);
+  flex-shrink: 0;
+}
+
+.timeline-date-label {
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.timeline-date-count {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--accent-cyan);
 }
 
 .tool-toggle-btn {

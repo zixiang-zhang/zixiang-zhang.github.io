@@ -29,6 +29,8 @@
     theme: document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark",
     skyT: document.documentElement.getAttribute("data-theme") === "light" ? 0 : 1,
     activeCategory: "全部",
+    activeDate: "全部",
+    sortBy: "date-desc",
     searchQuery: "",
     onlyBookmarks: false,
     viewMode: "coverflow",
@@ -947,18 +949,127 @@
      6. ARTICLES ARCHIVE — 3D COVER FLOW, FOLDER-TAB GRID & TIMELINE
      ======================================================================== */
   var catPillsWrap = document.getElementById("category-pills");
+  var datePillsWrap = document.getElementById("date-pills");
   var articlesWrap = document.getElementById("articles-container");
   var cfControls = document.getElementById("coverflow-controls");
   var cfDots = document.getElementById("cf-dots");
   var cfPrev = document.getElementById("cf-prev-btn");
   var cfNext = document.getElementById("cf-next-btn");
   var searchInput = document.getElementById("article-search-input");
+  var searchClearBtn = document.getElementById("search-clear-btn");
+  var sortSelect = document.getElementById("article-sort-select");
+  var matchTextEl = document.getElementById("archive-match-text");
+  var resetFilterBtn = document.getElementById("reset-filter-btn");
   var bookmarkFilterBtn = document.getElementById("bookmark-filter-btn");
   var bookmarkCountBadge = document.getElementById("bookmark-count-badge");
   var viewBtns = document.querySelectorAll(".view-btn");
 
   function getPostClaps(post) {
     return (post.initialClaps || 0) + (state.claps[post.slug] || 0);
+  }
+
+  function getPostTimestamp(post) {
+    if (post.publishedAt) {
+      var ts = Date.parse(post.publishedAt);
+      if (!isNaN(ts)) return ts;
+    }
+    if (/^\d{4}-\d{2}-\d{2}$/.test(post.date || "")) {
+      var dt = Date.parse(post.date + "T12:00:00+08:00");
+      if (!isNaN(dt)) return dt;
+    }
+    return 0;
+  }
+
+  function formatDateDisplay(dateStr, includeYear) {
+    var m = String(dateStr || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return dateStr || "未标注日期";
+    var y = m[1], mo = String(Number(m[2])), d = String(Number(m[3]));
+    return includeYear ? (y + "年" + mo + "月" + d + "日") : (mo + "月" + d + "日");
+  }
+
+  function buildPostDateTokens(post) {
+    var dStr = String(post.date || "");
+    var tokens = [dStr];
+    var m = dStr.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (m) {
+      var y = m[1], mm = m[2], dd = m[3];
+      var mNum = String(Number(mm)), dNum = String(Number(dd));
+      tokens.push(
+        y + "/" + mm + "/" + dd, y + "." + mm + "." + dd,
+        y + "年" + mm + "月" + dd + "日", y + "年" + mm + "月" + dd + "号",
+        y + "年" + mNum + "月" + dNum + "日", y + "年" + mNum + "月" + dNum + "号",
+        mm + "-" + dd, mm + "/" + dd, mm + "." + dd,
+        mNum + "-" + dNum, mNum + "/" + dNum, mNum + "." + dNum,
+        mm + "月" + dd + "日", mm + "月" + dd + "号", mm + "月" + dd,
+        mNum + "月" + dNum + "日", mNum + "月" + dNum + "号", mNum + "月" + dNum,
+        mNum + "月", y + "年" + mNum + "月", y + "年"
+      );
+    }
+    var numId = String(Number(post.id || 0));
+    tokens.push(post.id || "", "#" + (post.id || ""), "第" + numId + "篇", "第" + (post.id || "") + "篇");
+    return tokens.join(" ").toLowerCase();
+  }
+
+  function matchSmartQuery(post, rawQuery) {
+    var q = String(rawQuery || "").trim().toLowerCase();
+    if (!q) return { matched: true, bodyOnly: false, terms: [] };
+    var terms = q.split(/\s+/).filter(Boolean);
+
+    var metaHay = (
+      post.title + " " +
+      post.excerpt + " " +
+      post.category + " " +
+      (post.tags || []).join(" ") + " " +
+      buildPostDateTokens(post)
+    ).toLowerCase();
+    var bodyHay = String(post.content || "").toLowerCase();
+    var bodyHit = false;
+
+    for (var i = 0; i < terms.length; i++) {
+      var term = terms[i];
+      var inMeta = metaHay.indexOf(term) !== -1;
+      var inBody = !inMeta && bodyHay.indexOf(term) !== -1;
+      if (!inMeta && !inBody) {
+        return { matched: false, bodyOnly: false, terms: terms };
+      }
+      if (inBody) bodyHit = true;
+    }
+    return { matched: true, bodyOnly: bodyHit, terms: terms };
+  }
+
+  function escapeText(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function highlightTerms(text, terms) {
+    var safe = escapeText(text);
+    if (!terms || terms.length === 0) return safe;
+    var uniq = [];
+    terms.forEach(function (t) {
+      if (t && t.length >= 1 && uniq.indexOf(t) === -1) uniq.push(t);
+    });
+    if (uniq.length === 0) return safe;
+    uniq.sort(function (a, b) { return b.length - a.length; });
+    var pattern = uniq.map(function (t) {
+      return t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }).join("|");
+    return safe.replace(new RegExp("(" + pattern + ")", "gi"), '<mark class="search-hit">$1</mark>');
+  }
+
+  function sortPosts(list) {
+    var mode = state.sortBy || "date-desc";
+    return list.slice().sort(function (a, b) {
+      if (mode === "date-asc") return getPostTimestamp(a) - getPostTimestamp(b);
+      if (mode === "id-asc") return (Number(a.id) || 0) - (Number(b.id) || 0);
+      if (mode === "id-desc") return (Number(b.id) || 0) - (Number(a.id) || 0);
+      if (mode === "claps-desc") return getPostClaps(b) - getPostClaps(a);
+      if (mode === "read-asc") return (a.readMinutes || 5) - (b.readMinutes || 5);
+      return getPostTimestamp(b) - getPostTimestamp(a); // default date-desc
+    });
   }
 
   function buildCoverArtSVG(motif) {
@@ -978,16 +1089,99 @@
   }
 
   function getFilteredPosts() {
-    var q = state.searchQuery.trim().toLowerCase();
-    return POSTS.filter(function (p) {
+    var matched = POSTS.filter(function (p) {
       if (state.activeCategory !== "全部" && p.category !== state.activeCategory) return false;
+      if (state.activeDate !== "全部" && p.date !== state.activeDate) return false;
       if (state.onlyBookmarks && state.bookmarks.indexOf(p.slug) === -1) return false;
-      if (q) {
-        var hay = (p.title + " " + p.excerpt + " " + p.category + " " + p.tags.join(" ")).toLowerCase();
-        if (hay.indexOf(q) === -1) return false;
+      if (state.searchQuery.trim()) {
+        if (!matchSmartQuery(p, state.searchQuery).matched) return false;
       }
       return true;
     });
+    return sortPosts(matched);
+  }
+
+  function renderDatePills() {
+    if (!datePillsWrap) return;
+    var counts = {};
+    var dates = [];
+    var years = {};
+    POSTS.forEach(function (p) {
+      var d = p.date || "未标注";
+      if (!counts[d]) {
+        counts[d] = 0;
+        dates.push(d);
+      }
+      counts[d]++;
+      var ym = d.match(/^(\d{4})-/);
+      if (ym) years[ym[1]] = true;
+    });
+
+    // Sort dated chips chronologically descending; keep non-ISO labels like "持续更新" at end
+    dates.sort(function (a, b) {
+      var isoA = /^\d{4}-\d{2}-\d{2}$/.test(a);
+      var isoB = /^\d{4}-\d{2}-\d{2}$/.test(b);
+      if (isoA && isoB) return b.localeCompare(a);
+      if (isoA) return -1;
+      if (isoB) return 1;
+      return a.localeCompare(b);
+    });
+
+    var multiYear = Object.keys(years).length > 1;
+    datePillsWrap.innerHTML = "";
+
+    var allBtn = document.createElement("button");
+    allBtn.type = "button";
+    allBtn.className = "date-pill" + (state.activeDate === "全部" ? " active" : "");
+    allBtn.innerHTML = '<span>🗓 全部日期</span><span class="d-cnt">' + POSTS.length + "</span>";
+    allBtn.addEventListener("click", function () {
+      state.activeDate = "全部";
+      state.coverflowIdx = 0;
+      renderDatePills();
+      renderArticles();
+      if (Z.audio) Z.audio.playTick();
+    });
+    datePillsWrap.appendChild(allBtn);
+
+    dates.forEach(function (d) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "date-pill" + (state.activeDate === d ? " active" : "");
+      var label = /^\d{4}-\d{2}-\d{2}$/.test(d) ? formatDateDisplay(d, multiYear) : "📌 " + d;
+      btn.innerHTML = "<span>" + label + '</span><span class="d-cnt">' + counts[d] + "</span>";
+      btn.addEventListener("click", function () {
+        state.activeDate = state.activeDate === d ? "全部" : d;
+        state.coverflowIdx = 0;
+        renderDatePills();
+        renderArticles();
+        if (Z.audio) Z.audio.playTick();
+      });
+      datePillsWrap.appendChild(btn);
+    });
+  }
+
+  function updateArchiveStatusBar(filteredCount) {
+    var hasFilter =
+      state.activeCategory !== "全部" ||
+      state.activeDate !== "全部" ||
+      state.onlyBookmarks ||
+      state.searchQuery.trim() !== "";
+
+    if (searchClearBtn) searchClearBtn.hidden = state.searchQuery.trim() === "";
+    if (resetFilterBtn) resetFilterBtn.hidden = !hasFilter;
+
+    if (matchTextEl) {
+      if (!hasFilter) {
+        matchTextEl.textContent = "共 " + filteredCount + " 篇文章";
+      } else {
+        var parts = [];
+        if (state.activeCategory !== "全部") parts.push(state.activeCategory);
+        if (state.activeDate !== "全部") parts.push(formatDateDisplay(state.activeDate, false));
+        if (state.onlyBookmarks) parts.push("收藏夹");
+        if (state.searchQuery.trim()) parts.push("“" + state.searchQuery.trim() + "”");
+        matchTextEl.textContent = "找到 " + filteredCount + " 篇 · " + parts.join(" + ");
+      }
+    }
   }
 
   function renderCategoryPills() {
@@ -1052,10 +1246,56 @@
     }
   }
 
+  function createArticleCardElement(post, matchInfo) {
+    var saved = state.bookmarks.indexOf(post.slug) !== -1;
+    var terms = matchInfo ? matchInfo.terms : [];
+    var card = document.createElement("article");
+    card.className = "article-card spotlight-card";
+    card.setAttribute("data-cursor", "READ");
+    card.innerHTML =
+      '<div class="card-folder-banner" style="--cover-bg:' + post.coverGradient + '">' +
+        buildCoverArtSVG(post.coverMotif) +
+        '<div class="folder-top-row">' +
+          '<span class="folder-num-tab">' + post.id + "</span>" +
+          '<button type="button" class="card-bookmark-mini' + (saved ? " is-saved" : "") + '" aria-label="收藏文章" title="收藏文章">' +
+            '<svg width="14" height="14" viewBox="0 0 24 24" fill="' + (saved ? "currentColor" : "none") + '" stroke="currentColor" stroke-width="2"><path d="m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>' +
+          "</button>" +
+        "</div>" +
+        '<span class="card-cat-badge">' + post.category + "</span>" +
+      "</div>" +
+      '<div class="article-body">' +
+        '<div class="article-meta-line"><span>' + post.date + "</span><span>·</span><span>" + post.readTime + "</span></div>" +
+        '<h3 class="article-card-title">' + highlightTerms(post.title, terms) + "</h3>" +
+        '<p class="article-excerpt">' + highlightTerms(post.excerpt, terms) + "</p>" +
+        (matchInfo && matchInfo.bodyOnly ? '<span class="body-match-badge">✦ 正文命中搜索词</span>' : "") +
+        '<div class="article-tags">' +
+          post.tags.map(function (t) { return '<span class="tag-chip">#' + highlightTerms(t, terms) + "</span>"; }).join("") +
+        "</div>" +
+        '<div class="article-foot">' +
+          '<span class="article-claps">👏 ' + getPostClaps(post) + "</span>" +
+          '<span class="read-more-link">阅读全文 <span>→</span></span>' +
+        "</div>" +
+      "</div>";
+
+    var bmBtn = card.querySelector(".card-bookmark-mini");
+    bmBtn.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      toggleBookmark(post.slug);
+    });
+
+    card.addEventListener("click", function () {
+      if (state.viewMode === "coverflow") return; // container handler below
+      openArticleReader(post.slug);
+    });
+
+    return card;
+  }
+
   function renderArticles() {
     if (!articlesWrap) return;
     var filtered = getFilteredPosts();
     if (bookmarkCountBadge) bookmarkCountBadge.textContent = String(state.bookmarks.length);
+    updateArchiveStatusBar(filtered.length);
 
     articlesWrap.className = "articles-container view-" + state.viewMode;
     articlesWrap.innerHTML = "";
@@ -1066,52 +1306,49 @@
 
     if (filtered.length === 0) {
       articlesWrap.innerHTML =
-        '<div class="empty-state"><p>没有找到符合条件的文章，试试清空关键词或切换分类吧 ✨</p></div>';
+        '<div class="empty-state"><p>没有找到符合条件的文章，试试清空关键词（支持输入如「12月11号」「GNN」「DeepSeek」）或点击上方重置筛选 ✨</p></div>';
       return;
     }
 
-    filtered.forEach(function (post, idx) {
-      var saved = state.bookmarks.indexOf(post.slug) !== -1;
-      var card = document.createElement("article");
-      card.className = "article-card spotlight-card";
-      card.setAttribute("data-cursor", "READ");
-      card.innerHTML =
-        '<div class="card-folder-banner" style="--cover-bg:' + post.coverGradient + '">' +
-          buildCoverArtSVG(post.coverMotif) +
-          '<div class="folder-top-row">' +
-            '<span class="folder-num-tab">' + post.id + "</span>" +
-            '<button type="button" class="card-bookmark-mini' + (saved ? " is-saved" : "") + '" aria-label="收藏文章" title="收藏文章">' +
-              '<svg width="14" height="14" viewBox="0 0 24 24" fill="' + (saved ? "currentColor" : "none") + '" stroke="currentColor" stroke-width="2"><path d="m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>' +
-            "</button>" +
-          "</div>" +
-          '<span class="card-cat-badge">' + post.category + "</span>" +
-        "</div>" +
-        '<div class="article-body">' +
-          '<div class="article-meta-line"><span>' + post.date + "</span><span>·</span><span>" + post.readTime + "</span></div>" +
-          '<h3 class="article-card-title">' + post.title + "</h3>" +
-          '<p class="article-excerpt">' + post.excerpt + "</p>" +
-          '<div class="article-tags">' +
-            post.tags.map(function (t) { return '<span class="tag-chip">#' + t + "</span>"; }).join("") +
-          "</div>" +
-          '<div class="article-foot">' +
-            '<span class="article-claps">👏 ' + getPostClaps(post) + "</span>" +
-            '<span class="read-more-link">阅读全文 <span>→</span></span>' +
-          "</div>" +
-        "</div>";
+    // In Timeline List View with Date Sorting, group articles cleanly by publication date!
+    var groupByDate = state.viewMode === "list" && (state.sortBy === "date-desc" || state.sortBy === "date-asc");
 
-      var bmBtn = card.querySelector(".card-bookmark-mini");
-      bmBtn.addEventListener("click", function (ev) {
-        ev.stopPropagation();
-        toggleBookmark(post.slug);
+    if (groupByDate) {
+      var groups = [];
+      var map = {};
+      filtered.forEach(function (post) {
+        var key = post.date || "未标注";
+        if (!map[key]) {
+          map[key] = { date: key, posts: [] };
+          groups.push(map[key]);
+        }
+        map[key].posts.push(post);
       });
 
-      card.addEventListener("click", function () {
-        if (state.viewMode === "coverflow") return; // container handler below
-        openArticleReader(post.slug);
-      });
+      groups.forEach(function (grp) {
+        var sec = document.createElement("div");
+        sec.className = "timeline-group";
+        var head = document.createElement("div");
+        head.className = "timeline-group-head";
+        var niceDate = /^\d{4}-\d{2}-\d{2}$/.test(grp.date) ? formatDateDisplay(grp.date, true) : grp.date;
+        head.innerHTML =
+          '<span class="timeline-dot"></span>' +
+          '<span class="timeline-date-label">' + niceDate + "</span>" +
+          '<span class="timeline-date-count">' + grp.posts.length + " 篇</span>";
+        sec.appendChild(head);
 
-      articlesWrap.appendChild(card);
-    });
+        grp.posts.forEach(function (post) {
+          var mi = matchSmartQuery(post, state.searchQuery);
+          sec.appendChild(createArticleCardElement(post, mi));
+        });
+        articlesWrap.appendChild(sec);
+      });
+    } else {
+      filtered.forEach(function (post) {
+        var mi = matchSmartQuery(post, state.searchQuery);
+        articlesWrap.appendChild(createArticleCardElement(post, mi));
+      });
+    }
 
     if (state.viewMode === "coverflow") {
       updateCoverFlowLayout(filtered);
@@ -1135,6 +1372,7 @@
 
   function initArticlesArchive() {
     renderCategoryPills();
+    renderDatePills();
     renderArticles();
 
     if (searchInput) {
@@ -1142,6 +1380,41 @@
         state.searchQuery = searchInput.value;
         state.coverflowIdx = 0;
         renderArticles();
+      });
+    }
+
+    if (searchClearBtn) {
+      searchClearBtn.addEventListener("click", function () {
+        state.searchQuery = "";
+        if (searchInput) searchInput.value = "";
+        state.coverflowIdx = 0;
+        renderArticles();
+        if (searchInput) searchInput.focus();
+      });
+    }
+
+    if (sortSelect) {
+      sortSelect.addEventListener("change", function () {
+        state.sortBy = sortSelect.value || "date-desc";
+        state.coverflowIdx = 0;
+        renderArticles();
+        if (Z.audio) Z.audio.playTick();
+      });
+    }
+
+    if (resetFilterBtn) {
+      resetFilterBtn.addEventListener("click", function () {
+        state.activeCategory = "全部";
+        state.activeDate = "全部";
+        state.onlyBookmarks = false;
+        state.searchQuery = "";
+        state.coverflowIdx = 0;
+        if (searchInput) searchInput.value = "";
+        if (bookmarkFilterBtn) bookmarkFilterBtn.setAttribute("aria-pressed", "false");
+        renderCategoryPills();
+        renderDatePills();
+        renderArticles();
+        if (Z.audio) Z.audio.playTick();
       });
     }
 
@@ -1720,12 +1993,13 @@
     var flatItems = [];
 
     function getCommands() {
-      var list = POSTS.map(function (p) {
+      var list = sortPosts(POSTS).map(function (p) {
         return {
           group: "文章档案",
-          label: "📖 " + p.title,
+          label: "📖 [" + p.id + "] " + p.title,
           sub: p.category + " · " + p.date,
-          keywords: p.title + " " + p.tags.join(" ") + " " + p.category,
+          keywords: p.title + " " + p.tags.join(" ") + " " + p.category + " " + buildPostDateTokens(p),
+          post: p,
           action: function () { openArticleReader(p.slug); }
         };
       });
@@ -1748,6 +2022,7 @@
       var all = getCommands();
       flatItems = all.filter(function (item) {
         if (!query) return true;
+        if (item.post) return matchSmartQuery(item.post, query).matched;
         return (item.label + " " + item.sub + " " + item.keywords).toLowerCase().indexOf(query) !== -1;
       });
       selectedIdx = 0;

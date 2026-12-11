@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Serif+SC:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="css/style.css?v=20261211k">
+  <link rel="stylesheet" href="css/style.css?v=20261211m">
 
   <!-- Prevent theme flash on load -->
   <script>
@@ -812,7 +812,7 @@
         </div>
       </div>
 
-      <!-- Filter, Search & View Controls -->
+      <!-- Filter, Sort, Date Archive & Smart Search Controls -->
       <div class="archive-toolbar reveal-up">
         <div class="category-pills" id="category-pills" role="tablist" aria-label="文章分类筛选">
           <!-- Populated dynamically -->
@@ -821,7 +821,20 @@
         <div class="toolbar-right">
           <div class="inline-search-box">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-            <input type="search" id="article-search-input" placeholder="筛选标题、标签或关键词..." aria-label="筛选文章">
+            <input type="search" id="article-search-input" placeholder="搜标题、正文、标签或日期(如 12月11号)..." aria-label="智能搜索文章">
+            <button type="button" class="search-clear-btn" id="search-clear-btn" aria-label="清空搜索" hidden>×</button>
+          </div>
+
+          <div class="sort-select-wrap" title="选择文章排序方式">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M7 12h10M11 18h6"/></svg>
+            <select id="article-sort-select" aria-label="文章排序方式">
+              <option value="date-desc">🕒 最新发布</option>
+              <option value="date-asc">🕰 最早发布</option>
+              <option value="id-asc">🔢 序号正序 (01→)</option>
+              <option value="id-desc">🔢 序号倒序</option>
+              <option value="claps-desc">🔥 最多鼓掌</option>
+              <option value="read-asc">⚡ 阅读最短</option>
+            </select>
           </div>
 
           <button class="tool-toggle-btn" id="bookmark-filter-btn" type="button" title="只看收藏文章" aria-pressed="false">
@@ -836,10 +849,21 @@
             <button class="view-btn" data-view="grid" type="button" title="文件夹卡片网格视图" aria-label="文件夹卡片网格视图">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
             </button>
-            <button class="view-btn" data-view="list" type="button" title="编年时间线视图" aria-label="编年时间线视图">
+            <button class="view-btn" data-view="list" type="button" title="按日期分组时间线视图" aria-label="按日期分组时间线视图">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1.5" fill="currentColor"/><circle cx="4" cy="12" r="1.5" fill="currentColor"/><circle cx="4" cy="18" r="1.5" fill="currentColor"/></svg>
             </button>
           </div>
+        </div>
+      </div>
+
+      <!-- Date Archive Quick Filter Strip & Live Match Status -->
+      <div class="archive-subbar reveal-up">
+        <div class="date-pills" id="date-pills" role="group" aria-label="按发表日期筛选">
+          <!-- Populated dynamically by main.js -->
+        </div>
+        <div class="archive-status-bar" id="archive-status-bar">
+          <span class="mono-muted" id="archive-match-text">共 6 篇文章</span>
+          <button type="button" class="reset-filter-btn" id="reset-filter-btn" hidden>✕ 重置筛选</button>
         </div>
       </div>
 
@@ -1304,11 +1328,11 @@ def message_passing(node_feats, adj):
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
   <!-- Modular Zero-Build Scripts (works seamlessly on GitHub Pages AND file://) -->
-  <script defer src="js/posts-data.js?v=20261211k"></script>
+  <script defer src="js/posts-data.js?v=20261211m"></script>
   <script defer src="js/markdown.js?v=20261211k"></script>
   <script defer src="js/audio.js?v=20261211d"></script>
   <script defer src="js/graph-canvas.js?v=20261211g"></script>
   <script defer src="js/ai-assistant.js?v=20261211j"></script>
-  <script defer src="js/main.js?v=20261211h"></script>
+  <script defer src="js/main.js?v=20261211m"></script>
 </body>
 </html>
