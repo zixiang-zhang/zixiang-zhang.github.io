@@ -92,9 +92,42 @@ window.ZBlog = window.ZBlog || {};
     playTone({ type: "triangle", freq: 880, dur: 0.16, vol: 0.03, delay: 0.14 });
   }
 
+  // Cute mini-rocket launch (anime style): ignition pop, quick chirp up,
+  // soft whoosh, then star twinkles at the top. ~0.95s total.
   function playLaunch() {
-    playTone({ type: "sawtooth", freq: 140, freqEnd: 520, dur: 0.36, vol: 0.032 });
-    playTone({ type: "triangle", freq: 440, freqEnd: 980, dur: 0.28, vol: 0.035, delay: 0.08 });
+    if (!sfxEnabled) return;
+    // Ignition pop
+    playTone({ type: "sine", freq: 700, freqEnd: 180, dur: 0.09, vol: 0.09 });
+    // Quick chirp up + faint harmonic sheen
+    playTone({ type: "sine", freq: 900, freqEnd: 2100, dur: 0.47, vol: 0.07, delay: 0.08 });
+    playTone({ type: "sine", freq: 1800, freqEnd: 4200, dur: 0.47, vol: 0.016, delay: 0.08 });
+    // Soft whoosh: filtered noise sweeping upward
+    var ac = ensureContext();
+    if (ac) {
+      try {
+        var now = ac.currentTime + 0.08;
+        var src = ac.createBufferSource();
+        src.buffer = createPinkNoiseBuffer(ac);
+        var filter = ac.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.Q.value = 0.9;
+        filter.frequency.setValueAtTime(600, now);
+        filter.frequency.exponentialRampToValueAtTime(2400, now + 0.45);
+        var g = ac.createGain();
+        g.gain.setValueAtTime(0.0001, now);
+        g.gain.linearRampToValueAtTime(0.05, now + 0.22);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + 0.55);
+        src.connect(filter);
+        filter.connect(g);
+        g.connect(ac.destination);
+        src.start(now);
+        src.stop(now + 0.6);
+      } catch (e) {}
+    }
+    // Star twinkles
+    playTone({ type: "sine", freq: 2093, dur: 0.25, vol: 0.035, delay: 0.52 });
+    playTone({ type: "sine", freq: 2637, dur: 0.25, vol: 0.03, delay: 0.62 });
+    playTone({ type: "sine", freq: 3136, dur: 0.25, vol: 0.025, delay: 0.72 });
   }
 
   function playSparkle() {
