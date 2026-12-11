@@ -166,9 +166,15 @@ window.ZBlog = window.ZBlog || {};
       });
     }
 
+    function getDimLabel(d) {
+      if (state.layer === 0) return DIM_NAMES[d];
+      return "h" + d + "⁽" + state.layer + "⁾ 隐维" + d;
+    }
+
     function renderVectorBarsHTML(vec, opts) {
       opts = opts || {};
       var maxScale = opts.maxScale || 1.15;
+      var useNextLayerLabel = !!opts.nextLayer;
       return (
         '<div class="vec-bars">' +
         vec.map(function (v, d) {
@@ -176,9 +182,12 @@ window.ZBlog = window.ZBlog || {};
           var pct = Math.min(100, (Math.abs(v) / maxScale) * 100);
           var barColor = isNeg ? "#fb7185" : DIM_COLORS[d];
           var valCls = isNeg ? "vec-dim-val is-neg" : "vec-dim-val";
+          var lbl = useNextLayerLabel
+            ? ("h" + d + "⁽" + (state.layer + 1) + "⁾ 隐维" + d)
+            : getDimLabel(d);
           return (
             '<div class="vec-dim">' +
-              '<div class="vec-dim-label"><span>' + DIM_NAMES[d] + '</span><span class="' + valCls + '">' + (opts.signed ? fmt(v) : fmtPlain(v)) + "</span></div>" +
+              '<div class="vec-dim-label"><span>' + lbl + '</span><span class="' + valCls + '">' + (opts.signed ? fmt(v) : fmtPlain(v)) + "</span></div>" +
               '<div class="vec-track"><div class="vec-fill" style="width:' + pct.toFixed(1) + "%;background:" + barColor + '"></div></div>' +
             "</div>"
           );
@@ -200,13 +209,28 @@ window.ZBlog = window.ZBlog || {};
       });
       for (var r = 0; r < 7; r++) {
         var isSelRow = r === state.selected;
-        html += '<div class="adj-hdr' + (isSelRow ? " is-active" : "") + '">v' + r + "</div>";
+        html += '<button type="button" class="adj-hdr adj-row-btn' + (isSelRow ? " is-active" : "") + '" data-node="' + r + '" title="点击切换聚焦节点 v' + r + '">v' + r + "</button>";
         for (var col = 0; col < 7; col++) {
           var v = (r === col || adjSet[r + "-" + col]) ? 1 : 0;
-          html += '<div class="adj-cell' + (v ? " val-1" : "") + (isSelRow ? " is-row" : "") + '">' + v + "</div>";
+          html += '<div class="adj-cell' + (v ? " val-1" : "") + (isSelRow ? " is-row" : "") + '" data-node="' + r + '">' + v + "</div>";
         }
       }
       adjGrid.innerHTML = html;
+    }
+
+    // Allow clicking any row of the 7x7 Adjacency Matrix to switch focused node!
+    if (adjGrid) {
+      adjGrid.addEventListener("click", function (ev) {
+        var cell = ev.target.closest("[data-node]");
+        if (!cell) return;
+        var nid = Number(cell.getAttribute("data-node"));
+        if (!isNaN(nid) && nid >= 0 && nid < BASE_NODES.length) {
+          state.selected = nid;
+          if (state.stage === 1) firePacketsToTarget();
+          if (window.ZBlog.audio) window.ZBlog.audio.playClick();
+          renderInspector();
+        }
+      });
     }
 
     function renderFlowStrip(calc) {
@@ -404,8 +428,8 @@ window.ZBlog = window.ZBlog || {};
             }).join("") +
           "</div>" +
           '<div class="vec-card highlight">' +
-            '<div class="vec-card-head"><span>🎉 本层编码器最终输出：h' + calc.node.id + "⁽" + (k + 1) + '⁾</span><span class="mono-muted">点「⏭ 完成第 ' + (k + 1) + ' 层编码」堆叠更深层</span></div>' +
-            renderVectorBarsHTML(calc.out, { maxScale: 1.35 }) +
+            '<div class="vec-card-head"><span>🎉 本层编码器最终输出：h' + calc.node.id + "⁽" + (k + 1) + '⁾（隐空间表征）</span><span class="mono-muted">点「⏭ 完成第 ' + (k + 1) + ' 层编码」堆叠更深层</span></div>' +
+            renderVectorBarsHTML(calc.out, { maxScale: 1.35, nextLayer: true }) +
           "</div>";
       } else {
         // Stage 4: Downstream Tasks (What is the Encoder Output ACTUALLY used for?)
@@ -630,6 +654,15 @@ window.ZBlog = window.ZBlog || {};
     });
 
     function renderCanvas() {
+      if (document.hidden || canvas.offsetParent === null) {
+        requestAnimationFrame(renderCanvas);
+        return;
+      }
+      var rCanvas = canvas.getBoundingClientRect();
+      if (rCanvas.bottom < -80 || rCanvas.top > window.innerHeight + 80) {
+        requestAnimationFrame(renderCanvas);
+        return;
+      }
       var w = state.width, h = state.height;
       ctx.clearRect(0, 0, w, h);
       var light = isLight();
@@ -734,6 +767,11 @@ window.ZBlog = window.ZBlog || {};
     renderInspector();
     requestAnimationFrame(renderCanvas);
     window.addEventListener("resize", resize);
+    window.addEventListener("zblog:themechange", function () {
+      if (state.stage === 4 && state.downstreamTab === "readout") {
+        drawEmbeddingScatter(computeAllNextH());
+      }
+    });
 
     return {
       resize: resize,

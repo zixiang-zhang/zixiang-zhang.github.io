@@ -39,7 +39,7 @@
     claps: loadJSON("zblog-claps", {}),
     keycapClicks: Number(localStorage.getItem("zblog-keycaps") || 0),
     currentPostSlug: null,
-    proseSize: 16.5,
+    proseSize: Number(localStorage.getItem("zblog-prose-size") || 16.5),
     overdrive: false,
     mottoIdx: 0,
     clapCombo: 0
@@ -227,6 +227,7 @@
     var metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) metaTheme.setAttribute("content", newTheme === "dark" ? "#06080f" : "#f5f6fa");
     try { localStorage.setItem("zblog-theme", newTheme); } catch (e) {}
+    try { window.dispatchEvent(new CustomEvent("zblog:themechange", { detail: { theme: newTheme } })); } catch (e) {}
 
     if (Z.audio) Z.audio.playThemeChime(newTheme === "dark");
     if (announce) {
@@ -678,6 +679,15 @@
       var phase = 0;
 
       function drawViz() {
+        if (document.hidden) {
+          requestAnimationFrame(drawViz);
+          return;
+        }
+        var vr = vizCanvas.getBoundingClientRect();
+        if (vr.bottom < -60 || vr.top > window.innerHeight + 60) {
+          requestAnimationFrame(drawViz);
+          return;
+        }
         var w = vizCanvas.width, h = vizCanvas.height;
         vctx.clearRect(0, 0, w, h);
         var hasAudio = Z.audio && Z.audio.getFrequencyData(freqBuf);
@@ -895,6 +905,7 @@
       var totalDays = 126; // 18 weeks
       var today = new Date();
       var totalScore = 0;
+      var frag = document.createDocumentFragment();
 
       for (var d = totalDays - 1; d >= 0; d--) {
         var date = new Date(today.getTime() - d * 86400000);
@@ -906,28 +917,33 @@
         cell.className = "hm-cell lv-" + lv;
         cell.setAttribute("data-date", dateStr);
         cell.setAttribute("data-lv", String(lv));
-        cell.addEventListener("pointerenter", function (ev) {
-          if (!hmTooltip) return;
-          var target = ev.currentTarget;
-          var dt = target.getAttribute("data-date");
-          var l = Number(target.getAttribute("data-lv"));
-          var unit = hmMode === "papers" ? " 篇论文精读" : hmMode === "code" ? " 次代码实验" : " 次学习输出";
-          hmTooltip.textContent = dt + " · " + (l === 0 ? "休整充电" : l + unit);
-          hmTooltip.hidden = false;
-          hmTooltip.style.left = (target.offsetLeft + 7) + "px";
-          hmTooltip.style.top = (target.offsetTop - 4) + "px";
-        });
-        hmGrid.appendChild(cell);
+        frag.appendChild(cell);
       }
-
-      hmGrid.addEventListener("pointerleave", function () {
-        if (hmTooltip) hmTooltip.hidden = true;
-      });
+      hmGrid.appendChild(frag);
 
       if (hmSummary) {
         var desc = hmMode === "papers" ? "篇论文笔记脉冲" : hmMode === "code" ? "次实验提交脉冲" : "次综合学习记录";
         hmSummary.textContent = "过去 18 周累计 " + totalScore + " " + desc;
       }
+    }
+
+    // Single delegated listeners on hmGrid (eliminates 126+ duplicate listeners on tab switches!)
+    if (hmGrid) {
+      hmGrid.addEventListener("pointerover", function (ev) {
+        if (!hmTooltip) return;
+        var target = ev.target.closest(".hm-cell");
+        if (!target) return;
+        var dt = target.getAttribute("data-date");
+        var l = Number(target.getAttribute("data-lv"));
+        var unit = hmMode === "papers" ? " 篇论文精读" : hmMode === "code" ? " 次代码实验" : " 次学习输出";
+        hmTooltip.textContent = dt + " · " + (l === 0 ? "休整充电" : l + unit);
+        hmTooltip.hidden = false;
+        hmTooltip.style.left = (target.offsetLeft + 7) + "px";
+        hmTooltip.style.top = (target.offsetTop - 4) + "px";
+      });
+      hmGrid.addEventListener("pointerleave", function () {
+        if (hmTooltip) hmTooltip.hidden = true;
+      });
     }
 
     renderHeatmap();
@@ -1530,6 +1546,30 @@
   var readerScroll = document.getElementById("reader-scroll-area");
   var readerProgress = document.getElementById("reader-progress-fill");
   var readerCrumb = document.getElementById("reader-crumb");
+  var readerRemainBadge = document.getElementById("reader-remain-badge");
+  var diagramLightbox = document.getElementById("diagram-lightbox");
+  var diagramLightboxBackdrop = document.getElementById("diagram-lightbox-backdrop");
+  var diagramLightboxClose = document.getElementById("diagram-lightbox-close");
+  var diagramLightboxCaption = document.getElementById("diagram-lightbox-caption");
+  var diagramLightboxBody = document.getElementById("diagram-lightbox-body");
+  var currentPostReadMinutes = 5;
+
+  function openDiagramLightbox(figureEl) {
+    if (!diagramLightbox || !diagramLightboxBody) return;
+    var svg = figureEl.querySelector("svg");
+    var cap = figureEl.querySelector("figcaption");
+    if (!svg) return;
+    diagramLightboxBody.innerHTML = svg.outerHTML;
+    if (diagramLightboxCaption) {
+      diagramLightboxCaption.textContent = cap ? cap.textContent : "架构图放大预览";
+    }
+    diagramLightbox.hidden = false;
+    if (Z.audio) Z.audio.playTick();
+  }
+
+  function closeDiagramLightbox() {
+    if (diagramLightbox) diagramLightbox.hidden = true;
+  }
   var readerMeta = document.getElementById("reader-meta-row");
   var readerTitle = document.getElementById("reader-title");
   var readerExcerpt = document.getElementById("reader-excerpt");
@@ -1549,14 +1589,20 @@
     readerBookmarkBtn.classList.toggle("is-active", saved);
   }
 
-  function openArticleReader(slug) {
-    var postIdx = POSTS.findIndex(function (p) { return p.slug === slug; });
+  function openArticleReader(slug, skipHashPush) {
+    var orderedPosts = sortPosts(POSTS);
+    var postIdx = orderedPosts.findIndex(function (p) { return p.slug === slug; });
     if (postIdx === -1) return;
-    var post = POSTS[postIdx];
+    var post = orderedPosts[postIdx];
     state.currentPostSlug = post.slug;
     state.clapCombo = 0;
+    currentPostReadMinutes = post.readMinutes || 5;
 
     if (readerCrumb) readerCrumb.textContent = post.id + " // " + post.category;
+    if (readerRemainBadge) {
+      readerRemainBadge.textContent = "预计 " + currentPostReadMinutes + " 分钟";
+      readerRemainBadge.hidden = false;
+    }
     if (readerMeta) {
       readerMeta.innerHTML =
         "<span>" + post.category + "</span><span>·</span><span>" + post.date + "</span><span>·</span><span>" + post.readTime + "</span>";
@@ -1580,6 +1626,10 @@
           setTimeout(function () { btn.textContent = "复制代码"; }, 1800);
         });
       });
+      // Wire click-to-zoom lightbox on SVG architecture diagrams
+      readerProse.querySelectorAll(".md-diagram-figure").forEach(function (fig) {
+        fig.addEventListener("click", function () { openDiagramLightbox(fig); });
+      });
     }
 
     // Build TOC
@@ -1602,16 +1652,16 @@
     if (readerClapCount) readerClapCount.textContent = String(getPostClaps(post));
     syncReaderBookmarkBtn();
 
-    // Prev / Next Nav Cards
+    // Prev / Next Nav Cards synced with current sort order
     if (readerNavCards) {
       readerNavCards.innerHTML = "";
-      var prevPost = POSTS[postIdx - 1];
-      var nextPost = POSTS[postIdx + 1];
+      var prevPost = orderedPosts[postIdx - 1];
+      var nextPost = orderedPosts[postIdx + 1];
       if (prevPost) {
         var bPrev = document.createElement("button");
         bPrev.type = "button";
         bPrev.className = "reader-nav-card";
-        bPrev.innerHTML = "<span>← 上一篇</span><strong>" + prevPost.title + "</strong>";
+        bPrev.innerHTML = "<span>← 上一篇</span><strong>" + escapeText(prevPost.title) + "</strong>";
         bPrev.addEventListener("click", function () { openArticleReader(prevPost.slug); });
         readerNavCards.appendChild(bPrev);
       }
@@ -1619,7 +1669,7 @@
         var bNext = document.createElement("button");
         bNext.type = "button";
         bNext.className = "reader-nav-card";
-        bNext.innerHTML = "<span>下一篇 →</span><strong>" + nextPost.title + "</strong>";
+        bNext.innerHTML = "<span>下一篇 →</span><strong>" + escapeText(nextPost.title) + "</strong>";
         bNext.addEventListener("click", function () { openArticleReader(nextPost.slug); });
         readerNavCards.appendChild(bNext);
       }
@@ -1631,36 +1681,57 @@
     if (readerProgress) readerProgress.style.width = "0%";
     if (Z.audio) Z.audio.playClick();
 
-    if (window.location.hash !== "#post/" + post.slug) {
-      try { history.replaceState(null, "", "#post/" + post.slug); } catch (e) {}
+    if (!skipHashPush && window.location.hash !== "#post/" + post.slug) {
+      try { history.pushState(null, "", "#post/" + post.slug); } catch (e) {}
     }
   }
 
-  function closeArticleReader() {
+  function closeArticleReader(skipHashUpdate) {
     if (!readerOverlay || readerOverlay.hidden) return;
     readerOverlay.hidden = true;
+    closeDiagramLightbox();
     document.body.classList.remove("modal-open");
     state.currentPostSlug = null;
-    if (window.location.hash.indexOf("#post/") === 0) {
+    if (!skipHashUpdate && window.location.hash.indexOf("#post/") === 0) {
       try { history.replaceState(null, "", "#articles"); } catch (e) {}
     }
   }
 
   function initReaderAndComposer() {
-    if (readerCloseBtn) readerCloseBtn.addEventListener("click", closeArticleReader);
-    if (readerBackdrop) readerBackdrop.addEventListener("click", closeArticleReader);
+    document.documentElement.style.setProperty("--prose-size", state.proseSize + "px");
+    if (readerCloseBtn) readerCloseBtn.addEventListener("click", function () { closeArticleReader(false); });
+    if (readerBackdrop) readerBackdrop.addEventListener("click", function () { closeArticleReader(false); });
+    if (diagramLightboxClose) diagramLightboxClose.addEventListener("click", closeDiagramLightbox);
+    if (diagramLightboxBackdrop) diagramLightboxBackdrop.addEventListener("click", closeDiagramLightbox);
+
+    // Sync browser Back / Forward buttons cleanly with Article Reader!
+    window.addEventListener("hashchange", function () {
+      var h = window.location.hash || "";
+      if (h.indexOf("#post/") === 0) {
+        var slug = h.replace("#post/", "");
+        if (state.currentPostSlug !== slug) openArticleReader(slug, true);
+      } else if (readerOverlay && !readerOverlay.hidden) {
+        closeArticleReader(true);
+      }
+    });
 
     if (readerScroll) {
       readerScroll.addEventListener("scroll", function () {
         var max = Math.max(1, readerScroll.scrollHeight - readerScroll.clientHeight);
-        var pct = (readerScroll.scrollTop / max) * 100;
-        if (readerProgress) readerProgress.style.width = pct.toFixed(1) + "%";
+        var ratio = Math.max(0, Math.min(1, readerScroll.scrollTop / max));
+        if (readerProgress) readerProgress.style.width = (ratio * 100).toFixed(1) + "%";
 
-        // Active TOC highlight
+        if (readerRemainBadge) {
+          var rem = Math.ceil(currentPostReadMinutes * (1 - ratio));
+          readerRemainBadge.textContent = ratio > 0.94 ? "已读完 ✓" : ("剩余约 " + Math.max(1, rem) + " 分钟");
+        }
+
+        // Accurate Active TOC highlight via getBoundingClientRect()
         var headings = readerProse ? readerProse.querySelectorAll("h2, h3") : [];
-        var activeId = "";
+        var scrollTopRect = readerScroll.getBoundingClientRect().top;
+        var activeId = headings.length > 0 ? headings[0].id : "";
         for (var i = 0; i < headings.length; i++) {
-          if (headings[i].offsetTop - readerScroll.scrollTop < 150) {
+          if (headings[i].getBoundingClientRect().top - scrollTopRect < 130) {
             activeId = headings[i].id;
           }
         }
@@ -1669,16 +1740,17 @@
             item.classList.toggle("active", item.getAttribute("href") === "#" + activeId);
           });
         }
-      });
+      }, { passive: true });
     }
 
-    // Font Size controls
+    // Font Size controls (persisted to localStorage)
     var dec = document.getElementById("font-dec-btn");
     var rst = document.getElementById("font-reset-btn");
     var inc = document.getElementById("font-inc-btn");
     function setProseSize(sz) {
       state.proseSize = Math.max(14, Math.min(22, sz));
       document.documentElement.style.setProperty("--prose-size", state.proseSize + "px");
+      try { localStorage.setItem("zblog-prose-size", String(state.proseSize)); } catch (e) {}
     }
     if (dec) dec.addEventListener("click", function () { setProseSize(state.proseSize - 1.5); });
     if (rst) rst.addEventListener("click", function () { setProseSize(16.5); });
@@ -1738,6 +1810,13 @@
       if (!compPreview || !compMd) return;
       var parsed = Z.markdown ? Z.markdown.parse(compMd.value) : { html: "" };
       compPreview.innerHTML = parsed.html;
+      compPreview.querySelectorAll(".code-copy-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          copyToClipboard(decodeURIComponent(btn.getAttribute("data-copy") || ""));
+          btn.textContent = "已复制 ✓";
+          setTimeout(function () { btn.textContent = "复制代码"; }, 1600);
+        });
+      });
     }
 
     function openComposer() {
@@ -1765,20 +1844,25 @@
         var cat = (compCat && compCat.value.trim()) || "论文笔记";
         var tags = ((compTags && compTags.value) || "笔记").split(/[,，]/).map(function (s) { return s.trim(); }).filter(Boolean);
         var slug = "post-" + Date.now().toString(36);
-        var today = new Date().toISOString().slice(0, 10);
+        var now = new Date();
+        var today = now.toISOString().slice(0, 10);
+        var mdText = compMd ? compMd.value : "";
+        var estMins = Math.max(1, Math.round(mdText.replace(/\s+/g, "").length / 320));
         var obj = {
           id: String(POSTS.length + 1).padStart(2, "0"),
           slug: slug,
           title: title,
           date: today,
+          publishedAt: now.toISOString(),
           category: cat,
-          readTime: "4 分钟阅读",
+          readTime: estMins + " 分钟阅读",
+          readMinutes: estMins,
           tags: tags,
           coverGradient: "linear-gradient(135deg, #38bdf8 0%, #6366f1 55%, #0f172a 100%)",
           coverMotif: "network",
           initialClaps: 1,
           excerpt: title + " —— 写于 " + today + "。",
-          content: compMd ? compMd.value : ""
+          content: mdText
         };
         copyToClipboard(JSON.stringify(obj, null, 2) + ",");
         showToast("已复制新文章 JSON！粘贴到 js/posts-data.js 即可发布 ✨", "📋");
@@ -1824,7 +1908,7 @@
       cmdHistory.unshift(trimmed);
       histIdx = -1;
 
-      printLine('<span class="p-user">zixiang</span>@<span class="p-host">blog</span> ~ ❯ ' + trimmed, "term-cmd-echo");
+      printLine('<span class="p-user">zixiang</span>@<span class="p-host">blog</span> ~ ❯ ' + escapeText(trimmed), "term-cmd-echo");
       var parts = trimmed.split(/\s+/);
       var cmd = parts[0].toLowerCase();
       var arg = parts.slice(1).join(" ");
@@ -1836,12 +1920,13 @@
           printLine("可用命令列表：", "term-amber");
           printLine("  <span class='term-cyan'>whoami</span>      查看博主简介与研究方向");
           printLine("  <span class='term-cyan'>neofetch</span>    展示博客系统信息卡片");
-          printLine("  <span class='term-cyan'>ls</span>          列出全部博客文章（带编号）");
+          printLine("  <span class='term-cyan'>ls</span>          按当前排序列出全部博客文章");
           printLine("  <span class='term-cyan'>open &lt;n&gt;</span>    直接打开第 n 篇文章阅读器，如 open 1");
+          printLine("  <span class='term-cyan'>ai</span>          打开小图 DeepSeek 网页问答助手");
           printLine("  <span class='term-cyan'>papers</span>      查看当前在读论文方向清单");
           printLine("  <span class='term-cyan'>day / night</span> 切换晴朗白昼 / 深夜星图模式");
           printLine("  <span class='term-cyan'>music</span>       播放或暂停黑胶专注氛围合成器");
-          printLine("  <span class='term-cyan'>gnn</span>         触发一次 GNN 沙盒消息传递");
+          printLine("  <span class='term-cyan'>gnn</span>         触发一次 GNN 编码器/沙盒步进");
           printLine("  <span class='term-cyan'>overdrive</span>   切换星海超频粒子特效 ✨");
           printLine("  <span class='term-cyan'>clear</span>       清空终端屏幕");
           break;
@@ -1862,19 +1947,20 @@
           break;
 
         case "ls":
-          POSTS.forEach(function (p, i) {
-            printLine("  [" + (i + 1) + "] <span class='term-cyan'>" + p.title + "</span>  <span class='term-cmd-echo'>(" + p.category + " · " + p.date + ")</span>");
+          sortPosts(POSTS).forEach(function (p, i) {
+            printLine("  [" + (i + 1) + "] <span class='term-cyan'>" + escapeText(p.title) + "</span>  <span class='term-cmd-echo'>(" + p.category + " · " + p.date + ")</span>");
           });
           printLine("提示：输入 <span class='term-amber'>open 1</span> 即可直接打开对应文章。", "term-emerald");
           break;
 
         case "open":
+          var sortedList = sortPosts(POSTS);
           var idx = parseInt(arg, 10) - 1;
-          if (!isNaN(idx) && POSTS[idx]) {
-            printLine("正在打开：《" + POSTS[idx].title + "》...", "term-emerald");
-            openArticleReader(POSTS[idx].slug);
+          if (!isNaN(idx) && sortedList[idx]) {
+            printLine("正在打开：《" + escapeText(sortedList[idx].title) + "》...", "term-emerald");
+            openArticleReader(sortedList[idx].slug);
           } else {
-            printLine("请输入有效编号（1 ~ " + POSTS.length + "），例如：open 2", "term-rose");
+            printLine("请输入有效编号（1 ~ " + sortedList.length + "），例如：open 1", "term-rose");
           }
           break;
 
@@ -1909,8 +1995,14 @@
           break;
 
         case "gnn":
-          if (gnnController) gnnController.step();
-          printLine("⚡ 已向 GNN 沙盒发送 1 层消息传递指令！", "term-cyan");
+          var encPanelEl = document.getElementById("gnn-encoder-panel");
+          if (encPanelEl && !encPanelEl.hidden && gnnEncoderController) {
+            gnnEncoderController.step();
+            printLine("🔬 已向 GNN 编码器推进 1 层矩阵编码！", "term-cyan");
+          } else if (gnnController) {
+            gnnController.step();
+            printLine("⚡ 已向 GNN 沙盒发送 1 层消息传递指令！", "term-cyan");
+          }
           break;
 
         case "ai":
@@ -1939,7 +2031,7 @@
           break;
 
         default:
-          printLine("zsh: command not found: " + cmd + " — 输入 <span class='term-amber'>help</span> 查看全部命令。", "term-rose");
+          printLine("zsh: command not found: " + escapeText(cmd) + " — 输入 <span class='term-amber'>help</span> 查看全部命令。", "term-rose");
       }
     }
 
@@ -2113,8 +2205,9 @@
       }
 
       if (e.key === "Escape") {
-        if (!overlay.hidden) closePalette();
-        else if (readerOverlay && !readerOverlay.hidden) closeArticleReader();
+        if (diagramLightbox && !diagramLightbox.hidden) closeDiagramLightbox();
+        else if (!overlay.hidden) closePalette();
+        else if (readerOverlay && !readerOverlay.hidden) closeArticleReader(false);
         else if (aiAssistantController && aiAssistantController.isOpen()) aiAssistantController.close();
         else {
           var comp = document.getElementById("composer-overlay");
@@ -2124,6 +2217,48 @@
           }
         }
         return;
+      }
+
+      // Skip quick shortcuts while typing in inputs/textareas/selects
+      var tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : "";
+      var isTyping = tag === "input" || tag === "textarea" || tag === "select" || (e.target && e.target.isContentEditable);
+      var anyModalOpen = !overlay.hidden || (readerOverlay && !readerOverlay.hidden) || (diagramLightbox && !diagramLightbox.hidden);
+
+      if (!isTyping && !anyModalOpen && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        if (e.key === "/") {
+          e.preventDefault();
+          var artSec = document.getElementById("articles");
+          if (artSec) artSec.scrollIntoView({ behavior: "smooth" });
+          if (searchInput) setTimeout(function () { searchInput.focus(); }, 250);
+          return;
+        }
+        if (e.key.toLowerCase() === "t") {
+          commitThemeWithRipple(state.theme === "dark" ? "light" : "dark", window.innerWidth * 0.85, 36);
+          return;
+        }
+        // Keyboard ← / → / Enter navigation for 3D Cover Flow when Articles section is visible
+        if (state.viewMode === "coverflow" && articlesWrap) {
+          var ar = articlesWrap.getBoundingClientRect();
+          if (ar.top < window.innerHeight * 0.8 && ar.bottom > 120) {
+            var filteredCF = getFilteredPosts();
+            if (filteredCF.length > 0) {
+              if (e.key === "ArrowLeft") {
+                e.preventDefault();
+                state.coverflowIdx = (state.coverflowIdx - 1 + filteredCF.length) % filteredCF.length;
+                updateCoverFlowLayout(filteredCF);
+                if (Z.audio) Z.audio.playTick();
+                return;
+              }
+              if (e.key === "ArrowRight") {
+                e.preventDefault();
+                state.coverflowIdx = (state.coverflowIdx + 1) % filteredCF.length;
+                updateCoverFlowLayout(filteredCF);
+                if (Z.audio) Z.audio.playTick();
+                return;
+              }
+            }
+          }
+        }
       }
 
       // Konami Easter Egg

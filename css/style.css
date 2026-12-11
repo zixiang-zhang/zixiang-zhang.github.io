@@ -3515,6 +3515,18 @@ mark.search-hit {
 }
 .adj-hdr.is-active { color: var(--accent-cyan); }
 
+.adj-row-btn {
+  border: none;
+  background: transparent;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+.adj-row-btn:hover {
+  background: var(--bg-hover);
+  color: var(--accent-cyan);
+}
+
 .adj-cell {
   height: 22px;
   border-radius: 5px;
@@ -3523,6 +3535,7 @@ mark.search-hit {
   background: var(--bg-card);
   color: var(--text-muted);
   border: 1px solid transparent;
+  cursor: pointer;
   transition: all 0.2s ease;
 }
 
@@ -3629,7 +3642,6 @@ mark.search-hit {
   font-weight: 700;
 }
 .vec-dim-val.is-neg { color: var(--accent-rose); }
-.vec-dim-val.is-zeroed { color: var(--accent-rose); text-decoration: line-through; opacity: 0.78; }
 
 .vec-track {
   height: 8px;
@@ -5002,14 +5014,92 @@ html[data-theme="light"] .bot-shades {
   font-weight: 600;
 }
 
-/* Vector Architecture Diagrams inside Articles */
+/* Vector Architecture Diagrams inside Articles + Click-to-Zoom Lightbox */
 .md-diagram-figure {
+  position: relative;
   margin: 26px 0;
   padding: 18px 16px 14px;
   border-radius: 18px;
   background: var(--bg-subtle);
   border: 1px solid var(--border-strong);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  cursor: zoom-in;
+  transition: border-color 0.22s ease, transform 0.22s ease;
+}
+
+.md-diagram-figure:hover {
+  border-color: var(--accent-cyan);
+}
+
+.md-diagram-figure::after {
+  content: "🔍 点击放大";
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bg-card-solid);
+  border: 1px solid var(--border-subtle);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  color: var(--text-muted);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  pointer-events: none;
+}
+
+.md-diagram-figure:hover::after {
+  opacity: 1;
+}
+
+.reader-remain-badge {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  font-size: 0.72rem;
+  color: var(--accent-cyan);
+}
+.reader-remain-badge[hidden] { display: none; }
+
+.diagram-lightbox {
+  z-index: 1800;
+}
+
+.diagram-lightbox-shell {
+  position: relative;
+  z-index: 1;
+  width: min(1160px, calc(100% - 28px));
+  max-height: 90vh;
+  border-radius: 22px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 36px 90px rgba(0, 0, 0, 0.72);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: modalRise 0.26s var(--ease-spring);
+}
+
+.diagram-lightbox-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 18px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.diagram-lightbox-body {
+  padding: 20px;
+  overflow: auto;
+}
+
+.diagram-lightbox-body svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--font-sans);
 }
 
 .md-diagram-canvas {

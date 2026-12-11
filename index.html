@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Serif+SC:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="css/style.css?v=20261211n">
+  <link rel="stylesheet" href="css/style.css?v=20261212a">
 
   <!-- Prevent theme flash on load -->
   <script>
@@ -1296,6 +1296,7 @@
             <span>返回列表</span>
           </button>
           <span class="reader-crumb mono-muted" id="reader-crumb">ARTICLE</span>
+          <span class="reader-remain-badge mono-text" id="reader-remain-badge" hidden>剩余 4 分钟</span>
         </div>
 
         <div class="reader-topbar-right">
@@ -1414,16 +1415,28 @@ def message_passing(node_feats, adj):
     </div>
   </div>
 
+  <!-- Diagram Zoom Lightbox Modal (click any SVG architecture diagram inside articles) -->
+  <div class="cmd-overlay diagram-lightbox" id="diagram-lightbox" role="dialog" aria-modal="true" aria-label="架构图放大预览" hidden>
+    <div class="cmd-backdrop" id="diagram-lightbox-backdrop"></div>
+    <div class="diagram-lightbox-shell">
+      <div class="diagram-lightbox-head">
+        <span class="mono-muted" id="diagram-lightbox-caption">架构图放大预览</span>
+        <button type="button" class="reader-icon-btn" id="diagram-lightbox-close" aria-label="关闭大图预览">× 关闭</button>
+      </div>
+      <div class="diagram-lightbox-body" id="diagram-lightbox-body"></div>
+    </div>
+  </div>
+
   <!-- Toast Notification Stack -->
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
   <!-- Modular Zero-Build Scripts (works seamlessly on GitHub Pages AND file://) -->
   <script defer src="js/posts-data.js?v=20261211m"></script>
   <script defer src="js/markdown.js?v=20261211k"></script>
-  <script defer src="js/audio.js?v=20261211d"></script>
-  <script defer src="js/graph-canvas.js?v=20261211g"></script>
-  <script defer src="js/gnn-encoder.js?v=20261211n"></script>
+  <script defer src="js/audio.js?v=20261212a"></script>
+  <script defer src="js/graph-canvas.js?v=20261212a"></script>
+  <script defer src="js/gnn-encoder.js?v=20261212a"></script>
   <script defer src="js/ai-assistant.js?v=20261211j"></script>
-  <script defer src="js/main.js?v=20261211n"></script>
+  <script defer src="js/main.js?v=20261212a"></script>
 </body>
 </html>

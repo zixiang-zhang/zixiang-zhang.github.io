@@ -8,6 +8,7 @@ window.ZBlog = window.ZBlog || {};
 (function () {
   var ctx = null;
   var sfxEnabled = true;
+  var cachedPinkNoise = null;
 
   // Ambient synth state
   var isAmbientPlaying = false;
@@ -139,6 +140,9 @@ window.ZBlog = window.ZBlog || {};
 
   /* ---------- Generative Ambient Study Soundscape ---------- */
   function createPinkNoiseBuffer(ac) {
+    if (cachedPinkNoise && cachedPinkNoise.sampleRate === ac.sampleRate) {
+      return cachedPinkNoise;
+    }
     var length = ac.sampleRate * 3;
     var buffer = ac.createBuffer(1, length, ac.sampleRate);
     var out = buffer.getChannelData(0);
@@ -154,6 +158,7 @@ window.ZBlog = window.ZBlog || {};
       out[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.04;
       b6 = white * 0.115926;
     }
+    cachedPinkNoise = buffer;
     return buffer;
   }
 

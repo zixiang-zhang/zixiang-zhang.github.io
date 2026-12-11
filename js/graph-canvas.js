@@ -12,6 +12,12 @@ window.ZBlog = window.ZBlog || {};
     return document.documentElement.getAttribute("data-theme") === "light";
   }
 
+  function isElementOnScreen(el) {
+    if (document.hidden || !el || el.offsetParent === null) return false;
+    var r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && r.bottom > -80 && r.top < window.innerHeight + 80;
+  }
+
   /* ========================================================================
      1. AMBIENT BACKGROUND NEURAL CONSTELLATION
      ======================================================================== */
@@ -68,6 +74,10 @@ window.ZBlog = window.ZBlog || {};
     });
 
     function frame() {
+      if (document.hidden) {
+        requestAnimationFrame(frame);
+        return;
+      }
       ctx.clearRect(0, 0, width, height);
       var light = isLightTheme();
       var mult = (overdrive ? 2.8 : 1.0) * speedMultiplier;
@@ -394,6 +404,10 @@ window.ZBlog = window.ZBlog || {};
     }
 
     function render() {
+      if (!isElementOnScreen(canvas)) {
+        requestAnimationFrame(render);
+        return;
+      }
       ctx.clearRect(0, 0, width, height);
       var light = isLightTheme();
 
@@ -856,11 +870,29 @@ window.ZBlog = window.ZBlog || {};
     resize();
     buildPreset("smallworld");
     window.addEventListener("resize", function () {
+      var prevW = width || 800;
+      var prevH = height || 430;
+      var rect = canvas.parentElement.getBoundingClientRect();
+      if (!rect.width) return; // hidden tab: wait until visible
       resize();
-      buildPreset(currentPreset);
+      if (nodes.length === 0) {
+        buildPreset(currentPreset);
+      } else {
+        // Preserve user-added nodes, dragged topology & layer progress on resize!
+        var sx = width / prevW;
+        var sy = height / prevH;
+        nodes.forEach(function (nd) {
+          nd.x = Math.max(24, Math.min(width - 24, nd.x * sx));
+          nd.y = Math.max(54, Math.min(height - 38, nd.y * sy));
+        });
+      }
     });
 
     function render() {
+      if (!isElementOnScreen(canvas)) {
+        requestAnimationFrame(render);
+        return;
+      }
       ctx.clearRect(0, 0, width, height);
       var light = isLightTheme();
 
