@@ -1,0 +1,1944 @@
+/* ==========================================================================
+   MAIN ORCHESTRATOR — ZIXIANG.GITHUB.IO
+   Drives Cartoon Day↔Night Sky Slider, 3D Cover Flow, Spotlight/Magnetic FX,
+   Elastic Slider, Vinyl Visualizer, Article Reader, Terminal, Mascot & ⌘K.
+   ========================================================================== */
+
+(function () {
+  "use strict";
+
+  var Z = window.ZBlog || {};
+  var POSTS = Z.POSTS || [];
+  var MOTTOS = Z.MOTTOS || [];
+  var SITE = Z.SITE_CONFIG || {};
+
+  // Persistent local state helpers
+  function loadJSON(key, fallback) {
+    try {
+      var raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (e) {
+      return fallback;
+    }
+  }
+  function saveJSON(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+  }
+
+  var state = {
+    theme: document.documentElement.getAttribute("data-theme") === "light" ? "light" : "dark",
+    skyT: document.documentElement.getAttribute("data-theme") === "light" ? 0 : 1,
+    activeCategory: "全部",
+    searchQuery: "",
+    onlyBookmarks: false,
+    viewMode: "coverflow",
+    coverflowIdx: 0,
+    bookmarks: loadJSON("zblog-bookmarks", []),
+    claps: loadJSON("zblog-claps", {}),
+    keycapClicks: Number(localStorage.getItem("zblog-keycaps") || 0),
+    currentPostSlug: null,
+    proseSize: 16.5,
+    overdrive: false,
+    mottoIdx: 0,
+    clapCombo: 0
+  };
+
+  var bgController = null;
+  var heroGraphController = null;
+  var gnnController = null;
+
+  /* ========================================================================
+     UTILITIES: TOASTS, PARTICLE BURSTS, CLIPBOARD & SCRAMBLE TEXT
+     ======================================================================== */
+  var toastContainer = document.getElementById("toast-container");
+
+  function showToast(msg, icon) {
+    if (!toastContainer) return;
+    var el = document.createElement("div");
+    el.className = "toast-pill";
+    el.innerHTML = "<span>" + (icon || "✦") + "</span><span>" + msg + "</span>";
+    toastContainer.appendChild(el);
+    setTimeout(function () {
+      el.classList.add("is-out");
+      setTimeout(function () { el.remove(); }, 280);
+    }, 2800);
+  }
+
+  function spawnBurst(x, y, count, glyphs) {
+    var symbols = glyphs || ["✦", "★", "⚡", "❖", "●", "♥"];
+    var colors = ["#38bdf8", "#818cf8", "#34d399", "#fbbf24", "#fb7185", "#f8fafc"];
+    var n = count || 14;
+    for (var i = 0; i < n; i++) {
+      var p = document.createElement("span");
+      p.className = "burst-particle";
+      p.textContent = symbols[i % symbols.length];
+      p.style.left = x + "px";
+      p.style.top = y + "px";
+      p.style.color = colors[i % colors.length];
+      var angle = (Math.PI * 2 * i) / n + (Math.random() - 0.5) * 0.45;
+      var dist = 48 + Math.random() * 88;
+      p.style.setProperty("--dx", Math.cos(angle) * dist + "px");
+      p.style.setProperty("--dy", Math.sin(angle) * dist - 24 + "px");
+      p.style.setProperty("--rot", (Math.random() - 0.5) * 320 + "deg");
+      document.body.appendChild(p);
+      setTimeout((function (node) { return function () { node.remove(); }; })(p), 880);
+    }
+  }
+
+  function copyToClipboard(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).catch(function () { fallbackCopy(text); });
+    }
+    fallbackCopy(text);
+    return Promise.resolve();
+  }
+
+  function fallbackCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    ta.remove();
+  }
+
+  function runScramble(el) {
+    var target = el.getAttribute("data-text") || el.textContent;
+    var chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/+#*";
+    var frame = 0;
+    var timer = setInterval(function () {
+      var out = "";
+      for (var i = 0; i < target.length; i++) {
+        if (target[i] === " " || i < frame / 2) {
+          out += target[i];
+        } else {
+          out += chars[Math.floor(Math.random() * chars.length)];
+        }
+      }
+      el.textContent = out;
+      frame++;
+      if (frame > target.length * 2 + 2) {
+        el.textContent = target;
+        clearInterval(timer);
+      }
+    }, 34);
+  }
+
+  /* ========================================================================
+     1. SNAPPY PRELOADER
+     ======================================================================== */
+  function initPreloader() {
+    var pre = document.getElementById("preloader");
+    var fill = document.getElementById("preloader-fill");
+    var status = document.getElementById("preloader-status");
+    var skip = document.getElementById("preloader-skip");
+    if (!pre) return;
+
+    function dismiss() {
+      if (pre.classList.contains("is-done")) return;
+      pre.classList.add("is-done");
+      try { sessionStorage.setItem("zblog-booted", "1"); } catch (e) {}
+      document.querySelectorAll(".scramble-text").forEach(runScramble);
+    }
+
+    var alreadyBooted = false;
+    try { alreadyBooted = sessionStorage.getItem("zblog-booted") === "1"; } catch (e) {}
+    if (alreadyBooted) {
+      dismiss();
+      return;
+    }
+
+    pre.addEventListener("click", dismiss);
+    if (skip) skip.addEventListener("click", dismiss);
+
+    setTimeout(function () {
+      if (fill) fill.style.width = "48%";
+      if (status) status.textContent = "SYNTHESIZING 3D KNOWLEDGE ATLAS...";
+    }, 140);
+    setTimeout(function () {
+      if (fill) fill.style.width = "88%";
+      if (status) status.textContent = "ALIGNING DAY / NIGHT HORIZON...";
+    }, 440);
+    setTimeout(function () {
+      if (fill) fill.style.width = "100%";
+      if (status) status.textContent = "WELCOME TO ZIXIANG.BLOG ✦";
+    }, 680);
+    setTimeout(dismiss, 880);
+  }
+
+  /* ========================================================================
+     2. ★ SIGNATURE DRAGGABLE CARTOON DAY ↔ NIGHT SKY SLIDER (SYNCED!) ★
+     ======================================================================== */
+  var skySwitches = [];
+  var skyPhaseLabel = document.getElementById("sky-phase-label");
+  var skyDragHud = document.getElementById("sky-drag-hud");
+
+  function phaseTextFor(t) {
+    if (t < 0.28) return "☀️ 晴朗白昼";
+    if (t <= 0.72) return "🌅 落日余晖";
+    return "🌌 深夜星空";
+  }
+
+  function triggerThumbPop() {
+    skySwitches.forEach(function (sw) {
+      sw.classList.remove("is-popping");
+      void sw.offsetWidth;
+      sw.classList.add("is-popping");
+    });
+  }
+
+  function setSkyProgress(t, liveThemePreview) {
+    var clamped = Math.max(0, Math.min(1, t));
+    state.skyT = clamped;
+    var sunset = Math.sin(clamped * Math.PI);
+    document.documentElement.style.setProperty("--sky-t", clamped.toFixed(4));
+    document.documentElement.style.setProperty("--sunset-alpha", sunset.toFixed(4));
+
+    var label = phaseTextFor(clamped);
+    if (skyPhaseLabel) skyPhaseLabel.textContent = label;
+    if (skyDragHud && !skyDragHud.hidden) {
+      skyDragHud.textContent = label + " · " + Math.round(clamped * 100) + "%";
+    }
+
+    skySwitches.forEach(function (sw) {
+      sw.setAttribute("aria-checked", clamped >= 0.5 ? "true" : "false");
+      if (sw.getAttribute("role") === "slider") {
+        sw.setAttribute("aria-valuenow", String(Math.round(clamped * 100)));
+      }
+    });
+
+    if (liveThemePreview) {
+      var targetTheme = clamped >= 0.5 ? "dark" : "light";
+      if (targetTheme !== state.theme) {
+        applyThemeCore(targetTheme, false);
+      }
+    }
+  }
+
+  function applyThemeCore(newTheme, announce) {
+    state.theme = newTheme;
+    document.documentElement.setAttribute("data-theme", newTheme);
+    var metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute("content", newTheme === "dark" ? "#06080f" : "#f5f6fa");
+    try { localStorage.setItem("zblog-theme", newTheme); } catch (e) {}
+
+    if (Z.audio) Z.audio.playThemeChime(newTheme === "dark");
+    if (announce) {
+      if (newTheme === "light") {
+        showToast("已切换到晴朗白昼模式 ☀️", "☀️");
+        sayMascot("墨镜已戴好 😎 阳光白昼模式很护眼哦！");
+      } else {
+        showToast("已切换到深夜星图模式 🌙", "🌙");
+        sayMascot("夜幕降临 ✨ 欢迎回到深空星图观测站！");
+      }
+    }
+  }
+
+  function commitThemeWithRipple(targetTheme, originX, originY) {
+    var targetT = targetTheme === "dark" ? 1 : 0;
+    var changed = targetTheme !== state.theme;
+
+    var doSwitch = function () {
+      setSkyProgress(targetT, false);
+      applyThemeCore(targetTheme, true);
+    };
+
+    if (changed && document.startViewTransition && typeof originX === "number") {
+      var maxR = Math.hypot(
+        Math.max(originX, window.innerWidth - originX),
+        Math.max(originY, window.innerHeight - originY)
+      );
+      skySwitches.forEach(function (sw) { sw.classList.add("is-instant"); });
+      var vt = document.startViewTransition(doSwitch);
+      vt.ready.then(function () {
+        document.documentElement.animate(
+          {
+            clipPath: [
+              "circle(0px at " + originX + "px " + originY + "px)",
+              "circle(" + maxR + "px at " + originX + "px " + originY + "px)"
+            ]
+          },
+          { duration: 580, easing: "cubic-bezier(0.22, 1, 0.36, 1)", pseudoElement: "::view-transition-new(root)" }
+        );
+      }).catch(function () {}).finally(function () {
+        skySwitches.forEach(function (sw) { sw.classList.remove("is-instant"); });
+        triggerThumbPop();
+      });
+    } else {
+      doSwitch();
+      triggerThumbPop();
+    }
+  }
+
+  function bindSkySwitch(el) {
+    if (!el) return;
+    skySwitches.push(el);
+
+    var isDown = false;
+    var hasDragged = false;
+    var startX = 0;
+
+    function progressFromClientX(clientX) {
+      var rect = el.getBoundingClientRect();
+      var pad = rect.height * 0.5;
+      var usable = Math.max(10, rect.width - pad * 2);
+      return Math.max(0, Math.min(1, (clientX - rect.left - pad) / usable));
+    }
+
+    el.addEventListener("pointerdown", function (e) {
+      isDown = true;
+      hasDragged = false;
+      startX = e.clientX;
+      el.classList.add("is-dragging");
+      el.setPointerCapture(e.pointerId);
+    });
+
+    el.addEventListener("pointermove", function (e) {
+      if (!isDown) return;
+      if (Math.abs(e.clientX - startX) > 4) {
+        hasDragged = true;
+        if (skyDragHud) skyDragHud.hidden = false;
+      }
+      if (hasDragged) {
+        var t = progressFromClientX(e.clientX);
+        setSkyProgress(t, true);
+      }
+    });
+
+    function finishDrag(e) {
+      if (!isDown) return;
+      isDown = false;
+      el.classList.remove("is-dragging");
+      if (skyDragHud) skyDragHud.hidden = true;
+      var rect = el.getBoundingClientRect();
+      var cx = e ? e.clientX : rect.left + rect.width / 2;
+      var cy = e ? e.clientY : rect.top + rect.height / 2;
+
+      if (!hasDragged) {
+        // Click toggles cleanly with radial ripple!
+        var next = state.theme === "dark" ? "light" : "dark";
+        commitThemeWithRipple(next, cx, cy);
+      } else {
+        // Snap smoothly to Day (0) or Night (1) based on drag position
+        var finalTheme = state.skyT >= 0.5 ? "dark" : "light";
+        setSkyProgress(finalTheme === "dark" ? 1 : 0, false);
+        applyThemeCore(finalTheme, true);
+        triggerThumbPop();
+        spawnBurst(cx, cy, 10, finalTheme === "dark" ? ["✦", "🌙", "★"] : ["☀️", "✨", "☁️"]);
+      }
+    }
+
+    el.addEventListener("pointerup", finishDrag);
+    el.addEventListener("pointercancel", finishDrag);
+
+    el.addEventListener("keydown", function (e) {
+      var rect = el.getBoundingClientRect();
+      var cx = rect.left + rect.width / 2;
+      var cy = rect.top + rect.height / 2;
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        commitThemeWithRipple(state.theme === "dark" ? "light" : "dark", cx, cy);
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        commitThemeWithRipple("light", cx, cy);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        commitThemeWithRipple("dark", cx, cy);
+      }
+    });
+  }
+
+  function initSkyThemeSwitches() {
+    bindSkySwitch(document.getElementById("sky-theme-switch"));
+    bindSkySwitch(document.getElementById("sky-theme-switch-xl"));
+    setSkyProgress(state.theme === "dark" ? 1 : 0, false);
+  }
+
+  /* ========================================================================
+     3. CUSTOM PHYSICS CURSOR, MAGNETIC BUTTONS & SPOTLIGHT TILT CARDS
+     ======================================================================== */
+  function initCursorAndInteractions() {
+    var finePointer = window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+    var cursor = document.getElementById("custom-cursor");
+
+    if (finePointer && cursor) {
+      var dot = cursor.querySelector(".cursor-dot");
+      var ring = cursor.querySelector(".cursor-ring");
+      var labelEl = cursor.querySelector(".cursor-label");
+      var mx = -100, my = -100, rx = -100, ry = -100;
+
+      document.body.classList.add("has-custom-cursor");
+
+      window.addEventListener("pointermove", function (e) {
+        mx = e.clientX;
+        my = e.clientY;
+        var target = e.target.closest("[data-cursor]");
+        if (target) {
+          var txt = target.getAttribute("data-cursor");
+          labelEl.textContent = txt;
+          cursor.classList.add("is-labeled");
+        } else {
+          cursor.classList.remove("is-labeled");
+        }
+      });
+
+      window.addEventListener("pointerdown", function () { cursor.classList.add("is-pressed"); });
+      window.addEventListener("pointerup", function () { cursor.classList.remove("is-pressed"); });
+
+      function animateCursor() {
+        rx += (mx - rx) * 0.19;
+        ry += (my - ry) * 0.19;
+        dot.style.transform = "translate3d(" + mx + "px," + my + "px,0)";
+        ring.style.transform = "translate3d(" + rx + "px," + ry + "px,0)";
+        requestAnimationFrame(animateCursor);
+      }
+      requestAnimationFrame(animateCursor);
+    }
+
+    // Spotlight border sheen tracking
+    document.addEventListener("pointermove", function (e) {
+      var card = e.target.closest(".spotlight-card");
+      if (!card) return;
+      var rect = card.getBoundingClientRect();
+      card.style.setProperty("--mx", (e.clientX - rect.left) + "px");
+      card.style.setProperty("--my", (e.clientY - rect.top) + "px");
+    });
+
+    // Subtle 3D tilt on desktop Bento cards
+    if (finePointer) {
+      document.querySelectorAll(".tilt-card").forEach(function (card) {
+        card.addEventListener("pointermove", function (e) {
+          var rect = card.getBoundingClientRect();
+          var px = (e.clientX - rect.left) / rect.width - 0.5;
+          var py = (e.clientY - rect.top) / rect.height - 0.5;
+          card.style.transform = "perspective(900px) rotateX(" + (-py * 4.5).toFixed(2) + "deg) rotateY(" + (px * 4.5).toFixed(2) + "deg)";
+        });
+        card.addEventListener("pointerleave", function () {
+          card.style.transform = "";
+        });
+      });
+
+      // Magnetic button pull
+      document.querySelectorAll(".magnetic").forEach(function (el) {
+        el.addEventListener("pointermove", function (e) {
+          var rect = el.getBoundingClientRect();
+          var dx = (e.clientX - rect.left - rect.width / 2) * 0.22;
+          var dy = (e.clientY - rect.top - rect.height / 2) * 0.22;
+          el.style.transform = "translate3d(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px,0)";
+        });
+        el.addEventListener("pointerleave", function () {
+          el.style.transform = "";
+        });
+      });
+    }
+  }
+
+  /* ========================================================================
+     4. FLOATING NAV ACTIVE PILL, SCROLL REVEAL & ROCKET SCROLL-TO-TOP
+     ======================================================================== */
+  function initNavigationAndScroll() {
+    var dock = document.getElementById("nav-dock");
+    var progressBar = document.getElementById("scroll-progress-bar");
+    var scrollTopBtn = document.getElementById("scroll-top-btn");
+    var orbCircle = document.getElementById("orb-progress-circle");
+    var navLinks = Array.prototype.slice.call(document.querySelectorAll(".nav-link"));
+    var activePill = document.getElementById("nav-active-pill");
+    var mobileBtn = document.getElementById("mobile-menu-btn");
+    var mobileDrawer = document.getElementById("mobile-nav-drawer");
+
+    function moveActivePill(link) {
+      if (!activePill || !link) return;
+      activePill.style.width = link.offsetWidth + "px";
+      activePill.style.transform = "translateX(" + (link.offsetLeft - 4) + "px)";
+    }
+
+    var currentActive = document.querySelector(".nav-link.active");
+    if (currentActive) setTimeout(function () { moveActivePill(currentActive); }, 60);
+    window.addEventListener("resize", function () {
+      var act = document.querySelector(".nav-link.active");
+      if (act) moveActivePill(act);
+    });
+
+    navLinks.forEach(function (lnk) {
+      lnk.addEventListener("click", function () {
+        if (Z.audio) Z.audio.playTick();
+      });
+    });
+
+    if (mobileBtn && mobileDrawer) {
+      mobileBtn.addEventListener("click", function () {
+        var expanded = mobileBtn.getAttribute("aria-expanded") === "true";
+        mobileBtn.setAttribute("aria-expanded", String(!expanded));
+        mobileDrawer.hidden = expanded;
+      });
+      mobileDrawer.querySelectorAll("a").forEach(function (a) {
+        a.addEventListener("click", function () {
+          mobileBtn.setAttribute("aria-expanded", "false");
+          mobileDrawer.hidden = true;
+        });
+      });
+    }
+
+    var sections = ["hero", "about", "articles", "lab", "terminal-section"]
+      .map(function (id) { return document.getElementById(id); })
+      .filter(Boolean);
+
+    function onScroll() {
+      var scrollY = window.scrollY || window.pageYOffset;
+      var maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      var pct = Math.max(0, Math.min(1, scrollY / maxScroll));
+
+      if (progressBar) progressBar.style.width = (pct * 100).toFixed(2) + "%";
+      if (dock) dock.classList.toggle("is-scrolled", scrollY > 40);
+      if (scrollTopBtn) scrollTopBtn.classList.toggle("is-visible", scrollY > 340);
+      if (orbCircle) orbCircle.style.strokeDashoffset = (150.8 * (1 - pct)).toFixed(2);
+
+      // Section scroll-spy
+      var activeId = "hero";
+      for (var i = 0; i < sections.length; i++) {
+        if (sections[i].getBoundingClientRect().top <= 220) {
+          activeId = sections[i].id;
+        }
+      }
+      navLinks.forEach(function (lnk) {
+        var isMatch = lnk.getAttribute("data-section") === activeId;
+        if (isMatch && !lnk.classList.contains("active")) {
+          navLinks.forEach(function (x) { x.classList.remove("active"); });
+          lnk.classList.add("active");
+          moveActivePill(lnk);
+        }
+      });
+    }
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+
+    // ★ CARTOON ROCKET LAUNCH BACK-TO-TOP ★
+    if (scrollTopBtn) {
+      scrollTopBtn.addEventListener("click", function () {
+        var rect = scrollTopBtn.getBoundingClientRect();
+        scrollTopBtn.classList.add("is-launching");
+        if (Z.audio) Z.audio.playLaunch();
+        spawnBurst(rect.left + rect.width / 2, rect.bottom - 4, 14, ["🔥", "✦", "★", "💨"]);
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        setTimeout(function () {
+          scrollTopBtn.classList.remove("is-launching");
+        }, 760);
+      });
+    }
+
+    // IntersectionObserver Reveal + Hero safety fallback
+    var reveals = document.querySelectorAll(".reveal-up");
+    if ("IntersectionObserver" in window) {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-visible");
+            io.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.08, rootMargin: "0px 0px -30px 0px" });
+      reveals.forEach(function (el) { io.observe(el); });
+      setTimeout(function () {
+        document.querySelectorAll("#hero .reveal-up").forEach(function (el) {
+          el.classList.add("is-visible");
+        });
+      }, 950);
+    } else {
+      reveals.forEach(function (el) { el.classList.add("is-visible"); });
+    }
+  }
+
+  /* ========================================================================
+     5. BENTO DIGITAL STUDIO: CLOCK, VINYL SYNTH, MOTTO DECK, TOYBOX, HEATMAP
+     ======================================================================== */
+  function initBentoStudio() {
+    // 5.1 Live Beijing Clock
+    var clockEl = document.getElementById("live-clock");
+    function tickClock() {
+      if (!clockEl) return;
+      try {
+        var now = new Date();
+        clockEl.textContent = now.toLocaleTimeString("zh-CN", {
+          timeZone: "Asia/Shanghai",
+          hour12: false,
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit"
+        });
+      } catch (e) {
+        clockEl.textContent = new Date().toTimeString().slice(0, 8);
+      }
+    }
+    tickClock();
+    setInterval(tickClock, 1000);
+
+    // 5.2 Flying Paper Airplane Email Buttons
+    document.querySelectorAll(".copy-email-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var email = btn.getAttribute("data-email") || SITE.email;
+        copyToClipboard(email);
+        if (Z.audio) Z.audio.playPaperPlane();
+        var rect = btn.getBoundingClientRect();
+        spawnBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 12, ["✈️", "✦", "★"]);
+
+        btn.classList.remove("is-flying");
+        void btn.offsetWidth; // trigger reflow
+        btn.classList.add("is-flying", "is-sent");
+
+        var lbl = btn.querySelector(".plane-label");
+        var origText = lbl ? lbl.textContent : "";
+        if (lbl) lbl.textContent = "纸飞机已起飞 · 邮箱已复制 ✓";
+        showToast("已复制邮箱：" + email, "✈️");
+
+        setTimeout(function () {
+          btn.classList.remove("is-flying", "is-sent");
+          if (lbl) lbl.textContent = origText;
+        }, 2100);
+      });
+    });
+
+    // Open About Post quick link
+    var aboutBtn = document.getElementById("open-about-post");
+    if (aboutBtn) {
+      aboutBtn.addEventListener("click", function () { openArticleReader("about-zixiang"); });
+    }
+
+    // 5.3 SFX Toggle in Navbar
+    var sfxBtn = document.getElementById("sfx-toggle");
+    if (sfxBtn) {
+      sfxBtn.addEventListener("click", function () {
+        var next = !(Z.audio && Z.audio.isSfxEnabled());
+        if (Z.audio) Z.audio.setSfxEnabled(next);
+        sfxBtn.setAttribute("aria-pressed", String(next));
+        if (next && Z.audio) Z.audio.playSparkle();
+        showToast(next ? "交互微音效已开启 🎵" : "交互微音效已静音 🔇", next ? "🎵" : "🔇");
+      });
+    }
+
+    // 5.4 Cartoon Spinning Vinyl & Web Audio Visualizer
+    var playBtn = document.getElementById("ambient-play-btn");
+    var vinylDeck = document.getElementById("vinyl-deck");
+    var statusTag = document.getElementById("synth-status-tag");
+    var volSlider = document.getElementById("ambient-volume");
+    var volLabel = document.getElementById("ambient-vol-label");
+    var vizCanvas = document.getElementById("synth-visualizer");
+    var moodBtns = document.querySelectorAll(".synth-mode-btn");
+    var moodNames = { rain: "雨夜论文 · Lo-Fi Rain", cyber: "深夜代码 · Deep Synth", cosmos: "星图冥想 · Harmonic Pad" };
+    var activeMood = "rain";
+
+    function syncVinylUI(playing) {
+      if (playBtn) playBtn.classList.toggle("is-playing", playing);
+      if (vinylDeck) vinylDeck.classList.toggle("is-playing", playing);
+      if (statusTag) statusTag.textContent = playing ? "PLAYING · " + moodNames[activeMood] : "点播放落下唱针";
+    }
+
+    if (playBtn) {
+      playBtn.addEventListener("click", function () {
+        var playing = Z.audio ? Z.audio.toggleAmbient() : false;
+        syncVinylUI(playing);
+        if (playing) {
+          showToast("唱针落下 · 正在播放「" + moodNames[activeMood] + "」", "💿");
+          sayMascot("黑胶转起来啦！戴上耳机读论文超沉浸 🎧");
+        }
+      });
+    }
+
+    moodBtns.forEach(function (mb) {
+      mb.addEventListener("click", function () {
+        moodBtns.forEach(function (x) { x.classList.remove("active"); });
+        mb.classList.add("active");
+        activeMood = mb.getAttribute("data-mood") || "rain";
+        if (Z.audio) {
+          Z.audio.setMood(activeMood);
+          Z.audio.playTick();
+          syncVinylUI(Z.audio.isAmbientPlaying());
+        }
+      });
+    });
+
+    if (volSlider) {
+      volSlider.addEventListener("input", function () {
+        var v = Number(volSlider.value);
+        if (volLabel) volLabel.textContent = v + "%";
+        if (Z.audio) Z.audio.setVolume(v / 100);
+      });
+    }
+
+    // Live Wave Bars Visualizer
+    if (vizCanvas) {
+      var vctx = vizCanvas.getContext("2d");
+      var freqBuf = new Uint8Array(32);
+      var phase = 0;
+
+      function drawViz() {
+        var w = vizCanvas.width, h = vizCanvas.height;
+        vctx.clearRect(0, 0, w, h);
+        var hasAudio = Z.audio && Z.audio.getFrequencyData(freqBuf);
+        phase += 0.05;
+        var bars = 24;
+        var barW = (w - 24) / bars;
+
+        for (var i = 0; i < bars; i++) {
+          var val = hasAudio
+            ? (freqBuf[i] / 255)
+            : (0.14 + Math.sin(phase + i * 0.45) * 0.08 + Math.cos(phase * 0.7 - i * 0.3) * 0.05);
+          var bh = Math.max(4, val * (h - 22));
+          var x = 12 + i * barW;
+          var y = (h - 14 - bh) * 0.5 + 4;
+          var grad = vctx.createLinearGradient(0, y, 0, y + bh);
+          grad.addColorStop(0, "#38bdf8");
+          grad.addColorStop(0.55, "#818cf8");
+          grad.addColorStop(1, "#34d399");
+          vctx.fillStyle = grad;
+          vctx.beginPath();
+          if (vctx.roundRect) {
+            vctx.roundRect(x + 1.5, y, Math.max(2.5, barW - 4), bh, 4);
+          } else {
+            vctx.rect(x + 1.5, y, Math.max(2.5, barW - 4), bh);
+          }
+          vctx.fill();
+        }
+        requestAnimationFrame(drawViz);
+      }
+      requestAnimationFrame(drawViz);
+    }
+
+    // 5.5 Interactive 3D Motto Card Stack
+    var deckEl = document.getElementById("motto-deck");
+    var nextMottoBtn = document.getElementById("next-motto-btn");
+    var mottoCounter = document.getElementById("motto-counter");
+
+    function renderMottoDeck() {
+      if (!deckEl || MOTTOS.length === 0) return;
+      deckEl.innerHTML = "";
+      for (var offset = 2; offset >= 0; offset--) {
+        var idx = (state.mottoIdx + offset) % MOTTOS.length;
+        var item = MOTTOS[idx];
+        var card = document.createElement("div");
+        card.className = "motto-card-item";
+        card.setAttribute("data-pos", String(offset));
+        card.innerHTML =
+          '<span class="motto-quote-mark">“</span>' +
+          '<p class="motto-text">' + item.text + "</p>" +
+          '<span class="motto-tag">' + item.tag + "</span>";
+        deckEl.appendChild(card);
+      }
+      if (mottoCounter) {
+        mottoCounter.textContent =
+          String(state.mottoIdx + 1).padStart(2, "0") + " / " + String(MOTTOS.length).padStart(2, "0");
+      }
+    }
+
+    function flipMottoCard() {
+      if (!deckEl) return;
+      var top = deckEl.querySelector('.motto-card-item[data-pos="0"]');
+      if (top) top.classList.add("is-flinging");
+      if (Z.audio) Z.audio.playTick();
+      setTimeout(function () {
+        state.mottoIdx = (state.mottoIdx + 1) % MOTTOS.length;
+        renderMottoDeck();
+      }, 220);
+    }
+
+    renderMottoDeck();
+    if (deckEl) {
+      deckEl.addEventListener("click", flipMottoCard);
+      deckEl.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flipMottoCard(); }
+      });
+    }
+    if (nextMottoBtn) nextMottoBtn.addEventListener("click", flipMottoCard);
+
+    // 5.6 ★ 3D ARCADE WARP LEVER & OVERDRIVE MODE ★
+    var arcadeSwitch = document.getElementById("warp-arcade-switch");
+    var arcadeLabel = document.getElementById("warp-arcade-label");
+    var overdriveBtn = document.getElementById("overdrive-btn");
+
+    function setOverdrive(enabled, originEl) {
+      state.overdrive = !!enabled;
+      document.body.classList.toggle("overdrive-mode", state.overdrive);
+      if (bgController) bgController.setOverdrive(state.overdrive);
+      if (arcadeSwitch) arcadeSwitch.setAttribute("aria-checked", String(state.overdrive));
+      if (arcadeLabel) arcadeLabel.textContent = state.overdrive ? "WARP ⚡" : "NORMAL";
+      if (Z.audio) state.overdrive ? Z.audio.playSparkle() : Z.audio.playClick();
+
+      if (state.overdrive) {
+        var rect = (originEl || arcadeSwitch || document.body).getBoundingClientRect();
+        spawnBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 22, ["⚡", "✦", "★", "🌌"]);
+        showToast("星海超频模式已激活 ⚡ 粒子引力加速！", "⚡");
+        sayMascot("哇哦！超频引擎启动，满屏星图都在加速跃迁 🚀");
+      } else {
+        showToast("已恢复标准巡航速度", "◈");
+      }
+    }
+
+    if (arcadeSwitch) {
+      arcadeSwitch.addEventListener("click", function () { setOverdrive(!state.overdrive, arcadeSwitch); });
+    }
+    if (overdriveBtn) {
+      overdriveBtn.addEventListener("click", function () { setOverdrive(!state.overdrive, overdriveBtn); });
+    }
+
+    // Expose globally for terminal & command palette
+    window.ZBlog._setOverdrive = setOverdrive;
+
+    // 5.7 ★ UI/UX STUDIO ELASTIC RUBBER-BAND SLIDER ★
+    var elasticWrap = document.getElementById("elastic-slider-wrap");
+    var elasticTrack = document.getElementById("elastic-track");
+    var elasticFill = document.getElementById("elastic-fill");
+    var elasticThumb = document.getElementById("elastic-thumb");
+    var elasticLabel = document.getElementById("elastic-val-label");
+    var leftIcon = elasticWrap ? elasticWrap.querySelector(".elastic-icon.left") : null;
+    var rightIcon = elasticWrap ? elasticWrap.querySelector(".elastic-icon.right") : null;
+
+    if (elasticTrack && elasticWrap) {
+      var draggingElastic = false;
+      var elasticPct = 35;
+
+      function applyElastic(pct, overflow) {
+        elasticPct = Math.max(0, Math.min(100, pct));
+        var speed = 0.3 + (elasticPct / 100) * 3.2; // 0.3x to 3.5x
+        if (elasticFill) elasticFill.style.width = elasticPct + "%";
+        if (elasticThumb) elasticThumb.style.left = elasticPct + "%";
+        if (elasticLabel) elasticLabel.textContent = speed.toFixed(1) + "x";
+        elasticTrack.setAttribute("aria-valuenow", String(Math.round(elasticPct)));
+        if (bgController) bgController.setSpeed(speed);
+
+        // Rubber-band stretch past left/right boundaries!
+        var stretch = Math.min(0.18, Math.abs(overflow) * 0.0022);
+        var shift = Math.max(-14, Math.min(14, overflow * 0.16));
+        elasticTrack.style.transform = "translateX(" + shift.toFixed(1) + "px) scaleX(" + (1 + stretch).toFixed(3) + ")";
+        if (leftIcon) leftIcon.style.transform = overflow < -4 ? "scale(1.38) rotate(-14deg)" : "";
+        if (rightIcon) rightIcon.style.transform = overflow > 4 ? "scale(1.38) rotate(14deg)" : "";
+      }
+
+      function handleElasticMove(clientX) {
+        var rect = elasticTrack.getBoundingClientRect();
+        var rawPx = clientX - rect.left;
+        var overflow = rawPx < 0 ? rawPx : rawPx > rect.width ? rawPx - rect.width : 0;
+        var pct = (rawPx / Math.max(1, rect.width)) * 100;
+        applyElastic(pct, overflow);
+      }
+
+      elasticTrack.addEventListener("pointerdown", function (e) {
+        draggingElastic = true;
+        elasticWrap.classList.add("is-dragging");
+        elasticTrack.setPointerCapture(e.pointerId);
+        handleElasticMove(e.clientX);
+        if (Z.audio) Z.audio.playTick();
+      });
+
+      elasticTrack.addEventListener("pointermove", function (e) {
+        if (!draggingElastic) return;
+        handleElasticMove(e.clientX);
+      });
+
+      function endElastic() {
+        if (!draggingElastic) return;
+        draggingElastic = false;
+        elasticWrap.classList.remove("is-dragging");
+        elasticTrack.style.transform = "";
+        if (leftIcon) leftIcon.style.transform = "";
+        if (rightIcon) rightIcon.style.transform = "";
+      }
+
+      elasticTrack.addEventListener("pointerup", endElastic);
+      elasticTrack.addEventListener("pointercancel", endElastic);
+    }
+
+    // 5.8 ★ TACTILE 3D MECHANICAL KEYCAP CONFETTI BUTTON ★
+    var keycapBtn = document.getElementById("confetti-keycap-btn");
+    var keycapCount = document.getElementById("keycap-count");
+    if (keycapCount) keycapCount.textContent = String(state.keycapClicks);
+
+    if (keycapBtn) {
+      keycapBtn.addEventListener("click", function () {
+        state.keycapClicks++;
+        if (keycapCount) keycapCount.textContent = String(state.keycapClicks);
+        try { localStorage.setItem("zblog-keycaps", String(state.keycapClicks)); } catch (e) {}
+        var rect = keycapBtn.getBoundingClientRect();
+        spawnBurst(rect.left + rect.width / 2, rect.top + 8, 18, ["🎉", "✦", "★", "⚡", "♥", "❖"]);
+        if (Z.audio) Z.audio.playClap(state.keycapClicks);
+        if (state.keycapClicks % 10 === 0) {
+          showToast("连击成就解锁：已发射 " + state.keycapClicks + " 次灵感烟花！🎉", "🏆");
+        }
+      });
+    }
+
+    // 5.9 Interactive 18-Week Activity Heatmap
+    var hmGrid = document.getElementById("heatmap-grid");
+    var hmTooltip = document.getElementById("heatmap-tooltip");
+    var hmSummary = document.getElementById("heatmap-summary");
+    var hmTabs = document.querySelectorAll("#heatmap-mode-tabs .seg-btn");
+    var hmMode = "all";
+
+    function seededLevel(dayIndex, mode) {
+      var seed = (dayIndex * 37 + (mode === "papers" ? 13 : mode === "code" ? 29 : 7)) % 97;
+      var boost = dayIndex > 100 ? 1 : 0; // more active recently!
+      if (seed < 24) return Math.min(4, 0 + boost);
+      if (seed < 48) return 1;
+      if (seed < 72) return 2;
+      if (seed < 88) return 3;
+      return 4;
+    }
+
+    function renderHeatmap() {
+      if (!hmGrid) return;
+      hmGrid.innerHTML = "";
+      var totalDays = 126; // 18 weeks
+      var today = new Date();
+      var totalScore = 0;
+
+      for (var d = totalDays - 1; d >= 0; d--) {
+        var date = new Date(today.getTime() - d * 86400000);
+        var dateStr = date.toISOString().slice(0, 10);
+        var lv = seededLevel(totalDays - d, hmMode);
+        totalScore += lv;
+
+        var cell = document.createElement("div");
+        cell.className = "hm-cell lv-" + lv;
+        cell.setAttribute("data-date", dateStr);
+        cell.setAttribute("data-lv", String(lv));
+        cell.addEventListener("pointerenter", function (ev) {
+          if (!hmTooltip) return;
+          var target = ev.currentTarget;
+          var dt = target.getAttribute("data-date");
+          var l = Number(target.getAttribute("data-lv"));
+          var unit = hmMode === "papers" ? " 篇论文精读" : hmMode === "code" ? " 次代码实验" : " 次学习输出";
+          hmTooltip.textContent = dt + " · " + (l === 0 ? "休整充电" : l + unit);
+          hmTooltip.hidden = false;
+          hmTooltip.style.left = (target.offsetLeft + 7) + "px";
+          hmTooltip.style.top = (target.offsetTop - 4) + "px";
+        });
+        hmGrid.appendChild(cell);
+      }
+
+      hmGrid.addEventListener("pointerleave", function () {
+        if (hmTooltip) hmTooltip.hidden = true;
+      });
+
+      if (hmSummary) {
+        var desc = hmMode === "papers" ? "篇论文笔记脉冲" : hmMode === "code" ? "次实验提交脉冲" : "次综合学习记录";
+        hmSummary.textContent = "过去 18 周累计 " + totalScore + " " + desc;
+      }
+    }
+
+    renderHeatmap();
+    hmTabs.forEach(function (tab) {
+      tab.addEventListener("click", function () {
+        hmTabs.forEach(function (t) {
+          t.classList.remove("active");
+          t.setAttribute("aria-selected", "false");
+        });
+        tab.classList.add("active");
+        tab.setAttribute("aria-selected", "true");
+        hmMode = tab.getAttribute("data-mode") || "all";
+        renderHeatmap();
+        if (Z.audio) Z.audio.playTick();
+      });
+    });
+  }
+
+  /* ========================================================================
+     6. ARTICLES ARCHIVE — 3D COVER FLOW, FOLDER-TAB GRID & TIMELINE
+     ======================================================================== */
+  var catPillsWrap = document.getElementById("category-pills");
+  var articlesWrap = document.getElementById("articles-container");
+  var cfControls = document.getElementById("coverflow-controls");
+  var cfDots = document.getElementById("cf-dots");
+  var cfPrev = document.getElementById("cf-prev-btn");
+  var cfNext = document.getElementById("cf-next-btn");
+  var searchInput = document.getElementById("article-search-input");
+  var bookmarkFilterBtn = document.getElementById("bookmark-filter-btn");
+  var bookmarkCountBadge = document.getElementById("bookmark-count-badge");
+  var viewBtns = document.querySelectorAll(".view-btn");
+
+  function getPostClaps(post) {
+    return (post.initialClaps || 0) + (state.claps[post.slug] || 0);
+  }
+
+  function buildCoverArtSVG(motif) {
+    if (motif === "network") {
+      return '<svg class="card-cover-svg" viewBox="0 0 360 160" preserveAspectRatio="xMidYMid slice"><g stroke="rgba(255,255,255,0.55)" stroke-width="1.4" fill="none"><line x1="40" y1="120" x2="120" y2="55"/><line x1="120" y1="55" x2="210" y2="105"/><line x1="210" y1="105" x2="305" y2="42"/><line x1="120" y1="55" x2="245" y2="35"/><line x1="245" y1="35" x2="305" y2="42"/><line x1="210" y1="105" x2="290" y2="132"/></g><g fill="#ffffff"><circle cx="40" cy="120" r="5"/><circle cx="120" cy="55" r="7"/><circle cx="210" cy="105" r="6"/><circle cx="245" cy="35" r="4.5"/><circle cx="305" cy="42" r="7"/><circle cx="290" cy="132" r="4.5"/></g></svg>';
+    }
+    if (motif === "orbit") {
+      return '<svg class="card-cover-svg" viewBox="0 0 360 160" preserveAspectRatio="xMidYMid slice"><g fill="none" stroke="rgba(255,255,255,0.45)"><ellipse cx="220" cy="80" rx="110" ry="42" transform="rotate(-14 220 80)"/><ellipse cx="220" cy="80" rx="76" ry="28" transform="rotate(20 220 80)"/><circle cx="220" cy="80" r="14" fill="rgba(255,255,255,0.22)"/></g><circle cx="122" cy="96" r="5" fill="#ffffff"/><circle cx="292" cy="56" r="6" fill="#fde047"/></svg>';
+    }
+    if (motif === "prism") {
+      return '<svg class="card-cover-svg" viewBox="0 0 360 160" preserveAspectRatio="xMidYMid slice"><g fill="none" stroke="rgba(255,255,255,0.5)" stroke-width="1.5"><polygon points="220,22 295,132 145,132"/><polygon points="220,48 272,124 168,124" opacity="0.6"/><line x1="60" y1="90" x2="180" y2="90"/><line x1="255" y1="78" x2="345" y2="50"/><line x1="262" y1="94" x2="345" y2="108"/></g></svg>';
+    }
+    if (motif === "constellation") {
+      return '<svg class="card-cover-svg" viewBox="0 0 360 160" preserveAspectRatio="xMidYMid slice"><g stroke="rgba(255,255,255,0.4)" stroke-dasharray="4 4" fill="none"><path d="M50 115 L125 65 L205 90 L285 38 L330 88"/></g><g fill="#ffffff"><circle cx="50" cy="115" r="4"/><circle cx="125" cy="65" r="6"/><circle cx="205" cy="90" r="5"/><circle cx="285" cy="38" r="7"/><circle cx="330" cy="88" r="4"/></g></svg>';
+    }
+    return '<svg class="card-cover-svg" viewBox="0 0 360 160" preserveAspectRatio="xMidYMid slice"><g fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="1.6"><path d="M0 110 Q90 55 180 95 T360 72"/><path d="M0 132 Q90 80 180 118 T360 96" opacity="0.6"/><path d="M0 88 Q90 35 180 72 T360 48" opacity="0.35"/></g></svg>';
+  }
+
+  function getFilteredPosts() {
+    var q = state.searchQuery.trim().toLowerCase();
+    return POSTS.filter(function (p) {
+      if (state.activeCategory !== "全部" && p.category !== state.activeCategory) return false;
+      if (state.onlyBookmarks && state.bookmarks.indexOf(p.slug) === -1) return false;
+      if (q) {
+        var hay = (p.title + " " + p.excerpt + " " + p.category + " " + p.tags.join(" ")).toLowerCase();
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+  }
+
+  function renderCategoryPills() {
+    if (!catPillsWrap) return;
+    var counts = { "全部": POSTS.length };
+    var cats = ["全部"];
+    POSTS.forEach(function (p) {
+      if (!counts[p.category]) {
+        counts[p.category] = 0;
+        cats.push(p.category);
+      }
+      counts[p.category]++;
+    });
+
+    catPillsWrap.innerHTML = "";
+    cats.forEach(function (c) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "cat-pill" + (state.activeCategory === c ? " active" : "");
+      btn.innerHTML = "<span>" + c + '</span><span class="cnt">' + counts[c] + "</span>";
+      btn.addEventListener("click", function () {
+        state.activeCategory = c;
+        state.coverflowIdx = 0;
+        renderCategoryPills();
+        renderArticles();
+        if (Z.audio) Z.audio.playTick();
+      });
+      catPillsWrap.appendChild(btn);
+    });
+  }
+
+  function updateCoverFlowLayout(filtered) {
+    if (!articlesWrap) return;
+    var cards = articlesWrap.querySelectorAll(".article-card");
+    var len = filtered.length;
+    if (len === 0) return;
+    state.coverflowIdx = Math.max(0, Math.min(len - 1, state.coverflowIdx));
+
+    cards.forEach(function (card, idx) {
+      var offset = idx - state.coverflowIdx;
+      var abs = Math.abs(offset);
+      card.style.setProperty("--cf-offset", String(offset));
+      card.style.setProperty("--cf-abs", String(abs));
+      card.classList.toggle("is-center", offset === 0);
+      card.classList.toggle("is-hidden-slot", abs > 2);
+    });
+
+    if (cfDots) {
+      cfDots.innerHTML = "";
+      filtered.forEach(function (_, idx) {
+        var dot = document.createElement("button");
+        dot.type = "button";
+        dot.className = "cf-dot" + (idx === state.coverflowIdx ? " active" : "");
+        dot.setAttribute("aria-label", "切换到第 " + (idx + 1) + " 篇");
+        dot.addEventListener("click", function () {
+          state.coverflowIdx = idx;
+          updateCoverFlowLayout(filtered);
+          if (Z.audio) Z.audio.playTick();
+        });
+        cfDots.appendChild(dot);
+      });
+    }
+  }
+
+  function renderArticles() {
+    if (!articlesWrap) return;
+    var filtered = getFilteredPosts();
+    if (bookmarkCountBadge) bookmarkCountBadge.textContent = String(state.bookmarks.length);
+
+    articlesWrap.className = "articles-container view-" + state.viewMode;
+    articlesWrap.innerHTML = "";
+
+    if (cfControls) {
+      cfControls.hidden = state.viewMode !== "coverflow" || filtered.length <= 1;
+    }
+
+    if (filtered.length === 0) {
+      articlesWrap.innerHTML =
+        '<div class="empty-state"><p>没有找到符合条件的文章，试试清空关键词或切换分类吧 ✨</p></div>';
+      return;
+    }
+
+    filtered.forEach(function (post, idx) {
+      var saved = state.bookmarks.indexOf(post.slug) !== -1;
+      var card = document.createElement("article");
+      card.className = "article-card spotlight-card";
+      card.setAttribute("data-cursor", "READ");
+      card.innerHTML =
+        '<div class="card-folder-banner" style="--cover-bg:' + post.coverGradient + '">' +
+          buildCoverArtSVG(post.coverMotif) +
+          '<div class="folder-top-row">' +
+            '<span class="folder-num-tab">' + post.id + "</span>" +
+            '<button type="button" class="card-bookmark-mini' + (saved ? " is-saved" : "") + '" aria-label="收藏文章" title="收藏文章">' +
+              '<svg width="14" height="14" viewBox="0 0 24 24" fill="' + (saved ? "currentColor" : "none") + '" stroke="currentColor" stroke-width="2"><path d="m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>' +
+            "</button>" +
+          "</div>" +
+          '<span class="card-cat-badge">' + post.category + "</span>" +
+        "</div>" +
+        '<div class="article-body">' +
+          '<div class="article-meta-line"><span>' + post.date + "</span><span>·</span><span>" + post.readTime + "</span></div>" +
+          '<h3 class="article-card-title">' + post.title + "</h3>" +
+          '<p class="article-excerpt">' + post.excerpt + "</p>" +
+          '<div class="article-tags">' +
+            post.tags.map(function (t) { return '<span class="tag-chip">#' + t + "</span>"; }).join("") +
+          "</div>" +
+          '<div class="article-foot">' +
+            '<span class="article-claps">👏 ' + getPostClaps(post) + "</span>" +
+            '<span class="read-more-link">阅读全文 <span>→</span></span>' +
+          "</div>" +
+        "</div>";
+
+      var bmBtn = card.querySelector(".card-bookmark-mini");
+      bmBtn.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        toggleBookmark(post.slug);
+      });
+
+      card.addEventListener("click", function () {
+        if (state.viewMode === "coverflow" && idx !== state.coverflowIdx) {
+          state.coverflowIdx = idx;
+          updateCoverFlowLayout(filtered);
+          if (Z.audio) Z.audio.playTick();
+        } else {
+          openArticleReader(post.slug);
+        }
+      });
+
+      articlesWrap.appendChild(card);
+    });
+
+    if (state.viewMode === "coverflow") {
+      updateCoverFlowLayout(filtered);
+    }
+  }
+
+  function toggleBookmark(slug) {
+    var i = state.bookmarks.indexOf(slug);
+    if (i === -1) {
+      state.bookmarks.push(slug);
+      showToast("已加入本地收藏夹 ★", "★");
+    } else {
+      state.bookmarks.splice(i, 1);
+      showToast("已从收藏夹移除", "☆");
+    }
+    saveJSON("zblog-bookmarks", state.bookmarks);
+    if (Z.audio) Z.audio.playTick();
+    renderArticles();
+    syncReaderBookmarkBtn();
+  }
+
+  function initArticlesArchive() {
+    renderCategoryPills();
+    renderArticles();
+
+    if (searchInput) {
+      searchInput.addEventListener("input", function () {
+        state.searchQuery = searchInput.value;
+        state.coverflowIdx = 0;
+        renderArticles();
+      });
+    }
+
+    if (bookmarkFilterBtn) {
+      bookmarkFilterBtn.addEventListener("click", function () {
+        state.onlyBookmarks = !state.onlyBookmarks;
+        bookmarkFilterBtn.setAttribute("aria-pressed", String(state.onlyBookmarks));
+        state.coverflowIdx = 0;
+        renderArticles();
+        if (Z.audio) Z.audio.playTick();
+      });
+    }
+
+    viewBtns.forEach(function (vb) {
+      vb.addEventListener("click", function () {
+        viewBtns.forEach(function (x) { x.classList.remove("active"); });
+        vb.classList.add("active");
+        state.viewMode = vb.getAttribute("data-view") || "coverflow";
+        renderArticles();
+        if (Z.audio) Z.audio.playClick();
+      });
+    });
+
+    if (cfPrev) {
+      cfPrev.addEventListener("click", function () {
+        var f = getFilteredPosts();
+        if (f.length === 0) return;
+        state.coverflowIdx = (state.coverflowIdx - 1 + f.length) % f.length;
+        updateCoverFlowLayout(f);
+        if (Z.audio) Z.audio.playTick();
+      });
+    }
+    if (cfNext) {
+      cfNext.addEventListener("click", function () {
+        var f = getFilteredPosts();
+        if (f.length === 0) return;
+        state.coverflowIdx = (state.coverflowIdx + 1) % f.length;
+        updateCoverFlowLayout(f);
+        if (Z.audio) Z.audio.playTick();
+      });
+    }
+
+    // Swipe support on Cover Flow container
+    if (articlesWrap) {
+      var swipeStartX = 0;
+      articlesWrap.addEventListener("pointerdown", function (e) {
+        if (state.viewMode !== "coverflow") return;
+        swipeStartX = e.clientX;
+      });
+      articlesWrap.addEventListener("pointerup", function (e) {
+        if (state.viewMode !== "coverflow") return;
+        var dx = e.clientX - swipeStartX;
+        var f = getFilteredPosts();
+        if (Math.abs(dx) > 48 && f.length > 1) {
+          state.coverflowIdx = dx < 0
+            ? Math.min(f.length - 1, state.coverflowIdx + 1)
+            : Math.max(0, state.coverflowIdx - 1);
+          updateCoverFlowLayout(f);
+          if (Z.audio) Z.audio.playTick();
+        }
+      });
+    }
+
+    // Metric counter sync
+    var mPost = document.getElementById("metric-post-count");
+    if (mPost) mPost.textContent = String(POSTS.length);
+  }
+
+  /* ========================================================================
+     7. IMMERSIVE ARTICLE READER & MARKDOWN COMPOSER STUDIO
+     ======================================================================== */
+  var readerOverlay = document.getElementById("reader-overlay");
+  var readerBackdrop = document.getElementById("reader-backdrop");
+  var readerShell = document.getElementById("reader-shell");
+  var readerCloseBtn = document.getElementById("reader-close-btn");
+  var readerScroll = document.getElementById("reader-scroll-area");
+  var readerProgress = document.getElementById("reader-progress-fill");
+  var readerCrumb = document.getElementById("reader-crumb");
+  var readerMeta = document.getElementById("reader-meta-row");
+  var readerTitle = document.getElementById("reader-title");
+  var readerExcerpt = document.getElementById("reader-excerpt");
+  var readerTags = document.getElementById("reader-tags");
+  var readerProse = document.getElementById("reader-prose");
+  var readerToc = document.getElementById("reader-toc-list");
+  var readerClapBtn = document.getElementById("reader-clap-btn");
+  var readerClapCount = document.getElementById("reader-clap-count");
+  var readerNavCards = document.getElementById("reader-nav-cards");
+  var readerBookmarkBtn = document.getElementById("reader-bookmark-btn");
+  var readerShareBtn = document.getElementById("reader-share-btn");
+  var readerFocusBtn = document.getElementById("reader-focus-btn");
+
+  function syncReaderBookmarkBtn() {
+    if (!readerBookmarkBtn || !state.currentPostSlug) return;
+    var saved = state.bookmarks.indexOf(state.currentPostSlug) !== -1;
+    readerBookmarkBtn.classList.toggle("is-active", saved);
+  }
+
+  function openArticleReader(slug) {
+    var postIdx = POSTS.findIndex(function (p) { return p.slug === slug; });
+    if (postIdx === -1) return;
+    var post = POSTS[postIdx];
+    state.currentPostSlug = post.slug;
+    state.clapCombo = 0;
+
+    if (readerCrumb) readerCrumb.textContent = post.id + " // " + post.category;
+    if (readerMeta) {
+      readerMeta.innerHTML =
+        "<span>" + post.category + "</span><span>·</span><span>" + post.date + "</span><span>·</span><span>" + post.readTime + "</span>";
+    }
+    if (readerTitle) readerTitle.textContent = post.title;
+    if (readerExcerpt) readerExcerpt.textContent = post.excerpt;
+    if (readerTags) {
+      readerTags.innerHTML = post.tags.map(function (t) { return '<span class="tag-chip">#' + t + "</span>"; }).join("");
+    }
+
+    var parsed = Z.markdown ? Z.markdown.parse(post.content) : { html: post.content, toc: [] };
+    if (readerProse) {
+      readerProse.innerHTML = parsed.html;
+      // Wire code copy buttons inside prose
+      readerProse.querySelectorAll(".code-copy-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var raw = decodeURIComponent(btn.getAttribute("data-copy") || "");
+          copyToClipboard(raw);
+          btn.textContent = "已复制 ✓";
+          if (Z.audio) Z.audio.playTick();
+          setTimeout(function () { btn.textContent = "复制代码"; }, 1800);
+        });
+      });
+    }
+
+    // Build TOC
+    if (readerToc) {
+      readerToc.innerHTML = "";
+      parsed.toc.forEach(function (item) {
+        var a = document.createElement("a");
+        a.href = "#" + item.id;
+        a.className = "toc-item level-" + item.level;
+        a.textContent = item.text;
+        a.addEventListener("click", function (ev) {
+          ev.preventDefault();
+          var heading = readerProse.querySelector("#" + item.id);
+          if (heading) heading.scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+        readerToc.appendChild(a);
+      });
+    }
+
+    if (readerClapCount) readerClapCount.textContent = String(getPostClaps(post));
+    syncReaderBookmarkBtn();
+
+    // Prev / Next Nav Cards
+    if (readerNavCards) {
+      readerNavCards.innerHTML = "";
+      var prevPost = POSTS[postIdx - 1];
+      var nextPost = POSTS[postIdx + 1];
+      if (prevPost) {
+        var bPrev = document.createElement("button");
+        bPrev.type = "button";
+        bPrev.className = "reader-nav-card";
+        bPrev.innerHTML = "<span>← 上一篇</span><strong>" + prevPost.title + "</strong>";
+        bPrev.addEventListener("click", function () { openArticleReader(prevPost.slug); });
+        readerNavCards.appendChild(bPrev);
+      }
+      if (nextPost) {
+        var bNext = document.createElement("button");
+        bNext.type = "button";
+        bNext.className = "reader-nav-card";
+        bNext.innerHTML = "<span>下一篇 →</span><strong>" + nextPost.title + "</strong>";
+        bNext.addEventListener("click", function () { openArticleReader(nextPost.slug); });
+        readerNavCards.appendChild(bNext);
+      }
+    }
+
+    readerOverlay.hidden = false;
+    document.body.classList.add("modal-open");
+    if (readerScroll) readerScroll.scrollTop = 0;
+    if (readerProgress) readerProgress.style.width = "0%";
+    if (Z.audio) Z.audio.playClick();
+
+    if (window.location.hash !== "#post/" + post.slug) {
+      try { history.replaceState(null, "", "#post/" + post.slug); } catch (e) {}
+    }
+  }
+
+  function closeArticleReader() {
+    if (!readerOverlay || readerOverlay.hidden) return;
+    readerOverlay.hidden = true;
+    document.body.classList.remove("modal-open");
+    state.currentPostSlug = null;
+    if (window.location.hash.indexOf("#post/") === 0) {
+      try { history.replaceState(null, "", "#articles"); } catch (e) {}
+    }
+  }
+
+  function initReaderAndComposer() {
+    if (readerCloseBtn) readerCloseBtn.addEventListener("click", closeArticleReader);
+    if (readerBackdrop) readerBackdrop.addEventListener("click", closeArticleReader);
+
+    if (readerScroll) {
+      readerScroll.addEventListener("scroll", function () {
+        var max = Math.max(1, readerScroll.scrollHeight - readerScroll.clientHeight);
+        var pct = (readerScroll.scrollTop / max) * 100;
+        if (readerProgress) readerProgress.style.width = pct.toFixed(1) + "%";
+
+        // Active TOC highlight
+        var headings = readerProse ? readerProse.querySelectorAll("h2, h3") : [];
+        var activeId = "";
+        for (var i = 0; i < headings.length; i++) {
+          if (headings[i].offsetTop - readerScroll.scrollTop < 150) {
+            activeId = headings[i].id;
+          }
+        }
+        if (readerToc) {
+          readerToc.querySelectorAll(".toc-item").forEach(function (item) {
+            item.classList.toggle("active", item.getAttribute("href") === "#" + activeId);
+          });
+        }
+      });
+    }
+
+    // Font Size controls
+    var dec = document.getElementById("font-dec-btn");
+    var rst = document.getElementById("font-reset-btn");
+    var inc = document.getElementById("font-inc-btn");
+    function setProseSize(sz) {
+      state.proseSize = Math.max(14, Math.min(22, sz));
+      document.documentElement.style.setProperty("--prose-size", state.proseSize + "px");
+    }
+    if (dec) dec.addEventListener("click", function () { setProseSize(state.proseSize - 1.5); });
+    if (rst) rst.addEventListener("click", function () { setProseSize(16.5); });
+    if (inc) inc.addEventListener("click", function () { setProseSize(state.proseSize + 1.5); });
+
+    if (readerFocusBtn && readerShell) {
+      readerFocusBtn.addEventListener("click", function () {
+        var on = readerShell.classList.toggle("focus-mode");
+        readerFocusBtn.classList.toggle("is-active", on);
+        if (Z.audio) Z.audio.playTick();
+      });
+    }
+
+    if (readerBookmarkBtn) {
+      readerBookmarkBtn.addEventListener("click", function () {
+        if (state.currentPostSlug) toggleBookmark(state.currentPostSlug);
+      });
+    }
+
+    if (readerShareBtn) {
+      readerShareBtn.addEventListener("click", function () {
+        var url = window.location.href;
+        copyToClipboard(url);
+        showToast("已复制文章直达链接 🔗", "🔗");
+        if (Z.audio) Z.audio.playTick();
+      });
+    }
+
+    if (readerClapBtn) {
+      readerClapBtn.addEventListener("click", function () {
+        if (!state.currentPostSlug) return;
+        state.claps[state.currentPostSlug] = (state.claps[state.currentPostSlug] || 0) + 1;
+        state.clapCombo++;
+        saveJSON("zblog-claps", state.claps);
+        var post = POSTS.find(function (p) { return p.slug === state.currentPostSlug; });
+        if (post && readerClapCount) readerClapCount.textContent = String(getPostClaps(post));
+        var rect = readerClapBtn.getBoundingClientRect();
+        spawnBurst(rect.left + rect.width / 2, rect.top, 12, ["👏", "✦", "★", "♥"]);
+        if (Z.audio) Z.audio.playClap(state.clapCombo);
+        renderArticles();
+      });
+    }
+
+    // Markdown Composer Studio
+    var compOverlay = document.getElementById("composer-overlay");
+    var compBackdrop = document.getElementById("composer-backdrop");
+    var openCompBtn = document.getElementById("open-composer-btn");
+    var closeCompBtn = document.getElementById("composer-close-btn");
+    var exportCompBtn = document.getElementById("composer-export-btn");
+    var compTitle = document.getElementById("comp-title");
+    var compCat = document.getElementById("comp-category");
+    var compTags = document.getElementById("comp-tags");
+    var compMd = document.getElementById("comp-markdown");
+    var compPreview = document.getElementById("comp-preview");
+
+    function updateComposerPreview() {
+      if (!compPreview || !compMd) return;
+      var parsed = Z.markdown ? Z.markdown.parse(compMd.value) : { html: "" };
+      compPreview.innerHTML = parsed.html;
+    }
+
+    function openComposer() {
+      if (!compOverlay) return;
+      compOverlay.hidden = false;
+      document.body.classList.add("modal-open");
+      updateComposerPreview();
+      if (Z.audio) Z.audio.playClick();
+    }
+
+    function closeComposer() {
+      if (!compOverlay) return;
+      compOverlay.hidden = true;
+      document.body.classList.remove("modal-open");
+    }
+
+    if (openCompBtn) openCompBtn.addEventListener("click", openComposer);
+    if (closeCompBtn) closeCompBtn.addEventListener("click", closeComposer);
+    if (compBackdrop) compBackdrop.addEventListener("click", closeComposer);
+    if (compMd) compMd.addEventListener("input", updateComposerPreview);
+
+    if (exportCompBtn) {
+      exportCompBtn.addEventListener("click", function () {
+        var title = (compTitle && compTitle.value.trim()) || "新文章标题";
+        var cat = (compCat && compCat.value.trim()) || "论文笔记";
+        var tags = ((compTags && compTags.value) || "笔记").split(/[,，]/).map(function (s) { return s.trim(); }).filter(Boolean);
+        var slug = "post-" + Date.now().toString(36);
+        var today = new Date().toISOString().slice(0, 10);
+        var obj = {
+          id: String(POSTS.length + 1).padStart(2, "0"),
+          slug: slug,
+          title: title,
+          date: today,
+          category: cat,
+          readTime: "4 分钟阅读",
+          tags: tags,
+          coverGradient: "linear-gradient(135deg, #38bdf8 0%, #6366f1 55%, #0f172a 100%)",
+          coverMotif: "network",
+          initialClaps: 1,
+          excerpt: title + " —— 写于 " + today + "。",
+          content: compMd ? compMd.value : ""
+        };
+        copyToClipboard(JSON.stringify(obj, null, 2) + ",");
+        showToast("已复制新文章 JSON！粘贴到 js/posts-data.js 即可发布 ✨", "📋");
+        if (Z.audio) Z.audio.playSparkle();
+      });
+    }
+
+    window.ZBlog._openComposer = openComposer;
+  }
+
+  /* ========================================================================
+     8. INTERACTIVE HACKER TERMINAL
+     ======================================================================== */
+  function initTerminal() {
+    var outEl = document.getElementById("terminal-output");
+    var form = document.getElementById("terminal-form");
+    var input = document.getElementById("terminal-input");
+    var heroTermBtn = document.getElementById("hero-open-terminal");
+    var chips = document.querySelectorAll(".term-chip");
+    if (!outEl || !form || !input) return;
+
+    var cmdHistory = [];
+    var histIdx = -1;
+
+    function printLine(html, cls) {
+      var div = document.createElement("div");
+      div.className = "term-line" + (cls ? " " + cls : "");
+      div.innerHTML = html;
+      outEl.appendChild(div);
+      outEl.scrollTop = outEl.scrollHeight;
+    }
+
+    function bootBanner() {
+      printLine("╭────────────────────────────────────────────────────────╮", "term-cyan");
+      printLine("│  Welcome to Zixiang's Interactive Digital Garden v2.6  │", "term-cyan");
+      printLine("│  Type <span class='term-amber'>help</span> to explore commands, or click chips above.  │", "term-cyan");
+      printLine("╰────────────────────────────────────────────────────────╯", "term-cyan");
+    }
+
+    function execCommand(raw) {
+      var trimmed = raw.trim();
+      if (!trimmed) return;
+      cmdHistory.unshift(trimmed);
+      histIdx = -1;
+
+      printLine('<span class="p-user">zixiang</span>@<span class="p-host">blog</span> ~ ❯ ' + trimmed, "term-cmd-echo");
+      var parts = trimmed.split(/\s+/);
+      var cmd = parts[0].toLowerCase();
+      var arg = parts.slice(1).join(" ");
+
+      if (Z.audio) Z.audio.playTick();
+
+      switch (cmd) {
+        case "help":
+          printLine("可用命令列表：", "term-amber");
+          printLine("  <span class='term-cyan'>whoami</span>      查看博主简介与研究方向");
+          printLine("  <span class='term-cyan'>neofetch</span>    展示博客系统信息卡片");
+          printLine("  <span class='term-cyan'>ls</span>          列出全部博客文章（带编号）");
+          printLine("  <span class='term-cyan'>open &lt;n&gt;</span>    直接打开第 n 篇文章阅读器，如 open 1");
+          printLine("  <span class='term-cyan'>papers</span>      查看当前在读论文方向清单");
+          printLine("  <span class='term-cyan'>day / night</span> 切换晴朗白昼 / 深夜星图模式");
+          printLine("  <span class='term-cyan'>music</span>       播放或暂停黑胶专注氛围合成器");
+          printLine("  <span class='term-cyan'>gnn</span>         触发一次 GNN 沙盒消息传递");
+          printLine("  <span class='term-cyan'>overdrive</span>   切换星海超频粒子特效 ✨");
+          printLine("  <span class='term-cyan'>clear</span>       清空终端屏幕");
+          break;
+
+        case "whoami":
+          printLine("Zixiang Zhang (@zixiang-zhang)", "term-emerald");
+          printLine(SITE.bio || "在读学生，正在学 AI Agent、图神经网络和各种把论文读懂的方法。");
+          printLine("Motto: 「" + (SITE.tagline || "") + "」", "term-violet");
+          break;
+
+        case "neofetch":
+          printLine("   ╔═════════╗    <span class='term-cyan'>zixiang</span>@<span class='term-violet'>github.io</span>", "term-cyan");
+          printLine("   ║  ●───●  ║    -------------------------");
+          printLine("   ║    ╱    ║    <span class='term-amber'>Focus:</span>  AI Agent · GNN · GraphPrompt");
+          printLine("   ║  ●───●  ║    <span class='term-amber'>Stack:</span>  Pure HTML5 / CSS3 / Canvas / WebAudio");
+          printLine("   ╚═════════╝    <span class='term-amber'>Theme:</span>  " + (state.theme === "dark" ? "Obsidian Starry Night 🌙" : "Editorial Paper Day ☀️"));
+          printLine("                  <span class='term-amber'>Posts:</span>  " + POSTS.length + " articles · Zero Build Step");
+          break;
+
+        case "ls":
+          POSTS.forEach(function (p, i) {
+            printLine("  [" + (i + 1) + "] <span class='term-cyan'>" + p.title + "</span>  <span class='term-cmd-echo'>(" + p.category + " · " + p.date + ")</span>");
+          });
+          printLine("提示：输入 <span class='term-amber'>open 1</span> 即可直接打开对应文章。", "term-emerald");
+          break;
+
+        case "open":
+          var idx = parseInt(arg, 10) - 1;
+          if (!isNaN(idx) && POSTS[idx]) {
+            printLine("正在打开：《" + POSTS[idx].title + "》...", "term-emerald");
+            openArticleReader(POSTS[idx].slug);
+          } else {
+            printLine("请输入有效编号（1 ~ " + POSTS.length + "），例如：open 2", "term-rose");
+          }
+          break;
+
+        case "papers":
+          printLine("📚 当前聚焦论文脉络：", "term-amber");
+          printLine("  • GraphPrompt: Unifying Pre-Training and Downstream Tasks for Graph Neural Networks");
+          printLine("  • ReAct: Synergizing Reasoning and Acting in Language Models");
+          printLine("  • Generative Agents & Memory-Augmented LLM Systems");
+          printLine("  • How to Read a Paper (S. Keshav Three-Pass Method)");
+          break;
+
+        case "day":
+          commitThemeWithRipple("light", window.innerWidth * 0.8, 36);
+          printLine("☀️ 天亮了！已切换到晴朗白昼模式。", "term-amber");
+          break;
+
+        case "night":
+          commitThemeWithRipple("dark", window.innerWidth * 0.8, 36);
+          printLine("🌙 星图点亮！已切换到深夜黑夜模式。", "term-violet");
+          break;
+
+        case "theme":
+          var nxt = state.theme === "dark" ? "light" : "dark";
+          commitThemeWithRipple(nxt, window.innerWidth * 0.8, 36);
+          printLine("已切换主题至：" + nxt, "term-cyan");
+          break;
+
+        case "music":
+          var playBtn = document.getElementById("ambient-play-btn");
+          if (playBtn) playBtn.click();
+          printLine("💿 已切换黑胶专注氛围合成器状态。", "term-emerald");
+          break;
+
+        case "gnn":
+          if (gnnController) gnnController.step();
+          printLine("⚡ 已向 GNN 沙盒发送 1 层消息传递指令！", "term-cyan");
+          break;
+
+        case "overdrive":
+          if (window.ZBlog._setOverdrive) window.ZBlog._setOverdrive(!state.overdrive);
+          printLine(state.overdrive ? "🚀 OVERDRIVE ENGAGED!" : "已退出超频模式。", "term-amber");
+          break;
+
+        case "date":
+          printLine(new Date().toString(), "term-violet");
+          break;
+
+        case "secret":
+          spawnBurst(window.innerWidth / 2, window.innerHeight / 2, 26, ["✨", "🚀", "🌙", "☀️", "⚡", "🎉"]);
+          if (Z.audio) Z.audio.playSparkle();
+          printLine("🎉 恭喜发现彩蛋！把搞懂的写下来，把没搞懂的也写下来，一起成为更好的研究者。", "term-emerald");
+          break;
+
+        case "clear":
+          outEl.innerHTML = "";
+          break;
+
+        default:
+          printLine("zsh: command not found: " + cmd + " — 输入 <span class='term-amber'>help</span> 查看全部命令。", "term-rose");
+      }
+    }
+
+    bootBanner();
+
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var val = input.value;
+      input.value = "";
+      execCommand(val);
+    });
+
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowUp" && cmdHistory.length > 0) {
+        e.preventDefault();
+        histIdx = Math.min(cmdHistory.length - 1, histIdx + 1);
+        input.value = cmdHistory[histIdx];
+      } else if (e.key === "ArrowDown") {
+        e.preventDefault();
+        histIdx = Math.max(-1, histIdx - 1);
+        input.value = histIdx === -1 ? "" : cmdHistory[histIdx];
+      }
+    });
+
+    chips.forEach(function (ch) {
+      ch.addEventListener("click", function () {
+        execCommand(ch.getAttribute("data-cmd") || "help");
+      });
+    });
+
+    if (heroTermBtn) {
+      heroTermBtn.addEventListener("click", function () {
+        var sec = document.getElementById("terminal-section");
+        if (sec) sec.scrollIntoView({ behavior: "smooth" });
+        setTimeout(function () { input.focus(); }, 550);
+      });
+    }
+  }
+
+  /* ========================================================================
+     9. COMMAND PALETTE (⌘K / Ctrl+K)
+     ======================================================================== */
+  function initCommandPalette() {
+    var overlay = document.getElementById("cmd-overlay");
+    var backdrop = document.getElementById("cmd-backdrop");
+    var input = document.getElementById("cmd-input");
+    var results = document.getElementById("cmd-results");
+    var trigger = document.getElementById("cmd-trigger");
+    if (!overlay || !input || !results) return;
+
+    var selectedIdx = 0;
+    var flatItems = [];
+
+    function getCommands() {
+      var list = POSTS.map(function (p) {
+        return {
+          group: "文章档案",
+          label: "📖 " + p.title,
+          sub: p.category + " · " + p.date,
+          keywords: p.title + " " + p.tags.join(" ") + " " + p.category,
+          action: function () { openArticleReader(p.slug); }
+        };
+      });
+
+      list.push(
+        { group: "快捷操作", label: "☀️ 切换到晴朗白昼模式", sub: "Light Theme", keywords: "day light theme 白天", action: function () { commitThemeWithRipple("light", window.innerWidth * 0.85, 36); } },
+        { group: "快捷操作", label: "🌙 切换到深夜星图模式", sub: "Dark Theme", keywords: "night dark theme 黑夜", action: function () { commitThemeWithRipple("dark", window.innerWidth * 0.85, 36); } },
+        { group: "快捷操作", label: "⚡ 切换星海超频特效 (Overdrive)", sub: "FX", keywords: "overdrive warp 特效", action: function () { if (window.ZBlog._setOverdrive) window.ZBlog._setOverdrive(!state.overdrive); } },
+        { group: "快捷操作", label: "💿 播放 / 暂停黑胶专注音景", sub: "Web Audio", keywords: "music audio synth 音乐", action: function () { var b = document.getElementById("ambient-play-btn"); if (b) b.click(); } },
+        { group: "快捷操作", label: "✍️ 打开 Markdown 写作预览工坊", sub: "Composer", keywords: "write markdown composer 写作", action: function () { if (window.ZBlog._openComposer) window.ZBlog._openComposer(); } },
+        { group: "页面导航", label: "🌌 跳转：GNN 消息传递沙盒", sub: "#lab", keywords: "gnn lab sandbox 沙盒", action: function () { var s = document.getElementById("lab"); if (s) s.scrollIntoView({ behavior: "smooth" }); } },
+        { group: "页面导航", label: "💻 跳转：极客交互终端", sub: "#terminal", keywords: "terminal cli 终端", action: function () { var s = document.getElementById("terminal-section"); if (s) s.scrollIntoView({ behavior: "smooth" }); } }
+      );
+      return list;
+    }
+
+    function renderList(q) {
+      var query = (q || "").trim().toLowerCase();
+      var all = getCommands();
+      flatItems = all.filter(function (item) {
+        if (!query) return true;
+        return (item.label + " " + item.sub + " " + item.keywords).toLowerCase().indexOf(query) !== -1;
+      });
+      selectedIdx = 0;
+      results.innerHTML = "";
+
+      if (flatItems.length === 0) {
+        results.innerHTML = '<div class="cmd-group-label">没有匹配的命令或文章</div>';
+        return;
+      }
+
+      var lastGroup = "";
+      flatItems.forEach(function (item, idx) {
+        if (item.group !== lastGroup) {
+          var gl = document.createElement("div");
+          gl.className = "cmd-group-label";
+          gl.textContent = item.group;
+          results.appendChild(gl);
+          lastGroup = item.group;
+        }
+        var btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cmd-item" + (idx === 0 ? " is-selected" : "");
+        btn.innerHTML = "<span>" + item.label + '</span><span class="cmd-item-sub">' + item.sub + "</span>";
+        btn.addEventListener("click", function () {
+          closePalette();
+          item.action();
+        });
+        btn.addEventListener("pointerenter", function () {
+          selectedIdx = idx;
+          highlightSelected();
+        });
+        results.appendChild(btn);
+      });
+    }
+
+    function highlightSelected() {
+      var els = results.querySelectorAll(".cmd-item");
+      els.forEach(function (el, i) { el.classList.toggle("is-selected", i === selectedIdx); });
+      if (els[selectedIdx]) els[selectedIdx].scrollIntoView({ block: "nearest" });
+    }
+
+    function openPalette() {
+      overlay.hidden = false;
+      document.body.classList.add("modal-open");
+      input.value = "";
+      renderList("");
+      setTimeout(function () { input.focus(); }, 20);
+      if (Z.audio) Z.audio.playTick();
+    }
+
+    function closePalette() {
+      overlay.hidden = true;
+      document.body.classList.remove("modal-open");
+    }
+
+    if (trigger) trigger.addEventListener("click", openPalette);
+    if (backdrop) backdrop.addEventListener("click", closePalette);
+    input.addEventListener("input", function () { renderList(input.value); });
+
+    input.addEventListener("keydown", function (e) {
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        selectedIdx = (selectedIdx + 1) % Math.max(1, flatItems.length);
+        highlightSelected();
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        selectedIdx = (selectedIdx - 1 + flatItems.length) % Math.max(1, flatItems.length);
+        highlightSelected();
+      } else if (e.key === "Enter" && flatItems[selectedIdx]) {
+        e.preventDefault();
+        var act = flatItems[selectedIdx].action;
+        closePalette();
+        act();
+      }
+    });
+
+    // Global Keyboard Shortcuts (⌘K / Ctrl+K & Esc & Konami Code)
+    var konamiSeq = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a"];
+    var konamiPos = 0;
+
+    document.addEventListener("keydown", function (e) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        if (overlay.hidden) openPalette();
+        else closePalette();
+        return;
+      }
+
+      if (e.key === "Escape") {
+        if (!overlay.hidden) closePalette();
+        else if (readerOverlay && !readerOverlay.hidden) closeArticleReader();
+        else {
+          var comp = document.getElementById("composer-overlay");
+          if (comp && !comp.hidden) {
+            comp.hidden = true;
+            document.body.classList.remove("modal-open");
+          }
+        }
+        return;
+      }
+
+      // Konami Easter Egg
+      if (e.key.toLowerCase() === konamiSeq[konamiPos].toLowerCase()) {
+        konamiPos++;
+        if (konamiPos === konamiSeq.length) {
+          konamiPos = 0;
+          if (window.ZBlog._setOverdrive) window.ZBlog._setOverdrive(true);
+          spawnBurst(window.innerWidth / 2, window.innerHeight / 2, 32, ["🚀", "⚡", "✨", "🎉", "★"]);
+          showToast("🎮 KONAMI CODE UNLOCKED · 星海全开！", "🎮");
+        }
+      } else {
+        konamiPos = 0;
+      }
+    });
+  }
+
+  /* ========================================================================
+     10. ★ CARTOON EYE-TRACKING AI MASCOT ("GRAPHBOT") & SESSION TIMER ★
+     ======================================================================== */
+  var mascotBubble = document.getElementById("mascot-bubble");
+  var mascotSpeech = document.getElementById("mascot-speech");
+  var mascotTimer = null;
+
+  function sayMascot(text) {
+    if (!mascotBubble || !mascotSpeech) return;
+    mascotSpeech.textContent = text;
+    mascotBubble.hidden = false;
+    clearTimeout(mascotTimer);
+    mascotTimer = setTimeout(function () {
+      mascotBubble.hidden = true;
+    }, 4500);
+  }
+
+  function initMascotAndTimer() {
+    var mascotBtn = document.getElementById("mascot-btn");
+    var botEyes = document.getElementById("bot-eyes");
+    var lines = [
+      "嗨！按住右上角太阳/月亮滑块慢慢左右拖，可以看到日落晚霞哦 🌅",
+      "往左拉是清爽白昼，往右拉是星图黑夜，我还会自动戴墨镜 😎",
+      "工作台里有黑胶唱机、弹性引力滑块和 3D 解压按键，快去戳戳！",
+      "文章区支持 3D Cover Flow 立体轮播，点击两边卡片就能丝滑切换 ✨",
+      "往下滑还能亲手玩 GNN 消息传递沙盒，点击空白就能长出新节点！",
+      "按下 Ctrl+K 或 ⌘K 可以一秒唤出全局命令面板 ⚡"
+    ];
+    var lineIdx = 0;
+
+    // Eye tracking pointer
+    window.addEventListener("pointermove", function (e) {
+      if (!mascotBtn || !botEyes) return;
+      var rect = mascotBtn.getBoundingClientRect();
+      var cx = rect.left + rect.width / 2;
+      var cy = rect.top + rect.height / 2;
+      var angle = Math.atan2(e.clientY - cy, e.clientX - cx);
+      var dist = Math.min(3.2, Math.hypot(e.clientX - cx, e.clientY - cy) / 90);
+      var tx = Math.cos(angle) * dist;
+      var ty = Math.sin(angle) * dist;
+      botEyes.style.transform = "translate(" + tx.toFixed(2) + "px," + ty.toFixed(2) + "px)";
+    });
+
+    if (mascotBtn) {
+      mascotBtn.addEventListener("click", function () {
+        mascotBtn.classList.remove("is-bouncing");
+        void mascotBtn.offsetWidth;
+        mascotBtn.classList.add("is-bouncing");
+        var rect = mascotBtn.getBoundingClientRect();
+        spawnBurst(rect.left + rect.width / 2, rect.top + 8, 10, ["✨", "♥", "✦", "⚡"]);
+        if (Z.audio) Z.audio.playClap(lineIdx);
+        sayMascot(lines[lineIdx % lines.length]);
+        lineIdx++;
+      });
+    }
+
+    // Friendly welcome bubble 3.2s after load
+    setTimeout(function () {
+      sayMascot("欢迎来到 Zixiang 的星图博客！试着左右拖动顶部 ☀️/🌙 卡通滑块吧 ✨");
+    }, 3200);
+
+    // Session Uptime Counter
+    var timerEl = document.getElementById("session-timer");
+    var secs = 0;
+    setInterval(function () {
+      secs++;
+      if (timerEl) {
+        var m = String(Math.floor(secs / 60)).padStart(2, "0");
+        var s = String(secs % 60).padStart(2, "0");
+        timerEl.textContent = m + ":" + s;
+      }
+    }, 1000);
+  }
+
+  /* ========================================================================
+     BOOTSTRAP EVERYTHING
+     ======================================================================== */
+  function boot() {
+    initPreloader();
+    initSkyThemeSwitches();
+    initCursorAndInteractions();
+    initNavigationAndScroll();
+
+    if (Z.canvas) {
+      bgController = Z.canvas.initBackgroundConstellation();
+      heroGraphController = Z.canvas.initHero3DGraph(function (category) {
+        state.activeCategory = category;
+        state.coverflowIdx = 0;
+        renderCategoryPills();
+        renderArticles();
+        var sec = document.getElementById("articles");
+        if (sec) sec.scrollIntoView({ behavior: "smooth" });
+        showToast("已按图谱节点筛选：「" + category + "」", "✦");
+      });
+      gnnController = Z.canvas.initGNNPlayground();
+    }
+
+    initBentoStudio();
+    initArticlesArchive();
+    initReaderAndComposer();
+    initTerminal();
+    initCommandPalette();
+    initMascotAndTimer();
+
+    // Support direct permalink hash like #post/how-this-site-is-deployed
+    if (window.location.hash && window.location.hash.indexOf("#post/") === 0) {
+      var slug = window.location.hash.replace("#post/", "");
+      setTimeout(function () { openArticleReader(slug); }, 180);
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
+})();

@@ -1,52 +1,1235 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="dark">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Zixiang 的个人博客</title>
-<meta name="description" content="Zixiang 的个人博客：记录学习、论文阅读与项目。">
-<style>
-  :root { color-scheme: light dark; }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0; font-family: -apple-system, "Segoe UI", "PingFang SC",
-    "Microsoft YaHei", sans-serif; line-height: 1.7;
-  }
-  header, main, footer { max-width: 760px; margin: 0 auto; padding: 0 20px; }
-  header { padding-top: 56px; }
-  h1 { font-size: 2rem; margin: 0 0 8px; }
-  .tagline { opacity: .75; margin: 0 0 32px; }
-  article {
-    border: 1px solid rgba(128,128,128,.35); border-radius: 12px;
-    padding: 20px 24px; margin-bottom: 20px;
-  }
-  article h2 { margin: 0 0 6px; font-size: 1.25rem; }
-  .date { opacity: .6; font-size: .9rem; margin: 0 0 10px; }
-  a { color: #2563eb; }
-  footer { padding: 24px 20px 48px; opacity: .65; font-size: .9rem; }
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Zixiang · 思维星图与数字花园</title>
+  <meta name="description" content="Zixiang 的个人博客：记录 AI Agent、图神经网络、论文阅读与工程项目。把搞懂的东西写下来，把没搞懂的也写下来。">
+  <meta name="author" content="Zixiang Zhang">
+  <meta name="theme-color" content="#06080f">
+  <meta property="og:title" content="Zixiang · 思维星图与数字花园">
+  <meta property="og:description" content="记录学习、论文阅读与项目。把搞懂的东西写下来，把没搞懂的也写下来。">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://zixiang-zhang.github.io/">
+
+  <!-- Inline Custom Neural Graph SVG Favicon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2338bdf8'/%3E%3Cstop offset='50%25' stop-color='%23818cf8'/%3E%3Cstop offset='100%25' stop-color='%2334d399'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%23070b14'/%3E%3Cg stroke='url(%23g)' stroke-width='2.6' stroke-linecap='round' opacity='0.85'%3E%3Cline x1='18' y1='20' x2='46' y2='20'/%3E%3Cline x1='46' y1='20' x2='18' y2='44'/%3E%3Cline x1='18' y1='44' x2='46' y2='44'/%3E%3Cline x1='18' y1='20' x2='32' y2='32'/%3E%3Cline x1='46' y1='44' x2='32' y2='32'/%3E%3C/g%3E%3Ccircle cx='18' cy='20' r='5' fill='%2338bdf8'/%3E%3Ccircle cx='46' cy='20' r='5' fill='%23818cf8'/%3E%3Ccircle cx='32' cy='32' r='4.5' fill='%23f8fafc'/%3E%3Ccircle cx='18' cy='44' r='5' fill='%2334d399'/%3E%3Ccircle cx='46' cy='44' r='5' fill='%23fbbf24'/%3E%3C/svg%3E">
+
+  <!-- Modern Editorial & Code Typography (graceful fallback offline) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Serif+SC:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/style.css">
+
+  <!-- Prevent theme flash on load -->
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('zblog-theme');
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.setAttribute('data-theme', saved);
+        }
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
-<header>
-  <h1>Zixiang 的个人博客</h1>
-  <p class="tagline">记录学习、论文阅读与项目。把搞懂的东西写下来，把没搞懂的也写下来。</p>
-</header>
-<main>
-  <article>
-    <h2>第一篇文章：这个网站是怎么部署的</h2>
-    <p class="date">2026-12-11</p>
-    <p>这个页面只是一个 index.html 文件。部署的本质，就是把这个文件放到一台
-    任何人都能访问的服务器上，再给它一个好记的域名。静态网站不需要
-    VPS：GitHub Pages、Cloudflare Pages、Vercel 都能免费托管，
-    域名再通过 DNS 的 CNAME 记录指向托管服务给的地址即可。</p>
-  </article>
-  <article>
-    <h2>关于我</h2>
-    <p class="date">持续更新</p>
-    <p>在读学生，正在学 AI Agent、图神经网络和各种把论文读懂的方法。
-    GitHub：<a href="https://github.com/zixiang-zhang">zixiang-zhang</a></p>
-  </article>
-</main>
-<footer>© 2026 Zixiang · 用纯 HTML 手写，没有框架</footer>
+  <!-- Ambient Background Layers -->
+  <canvas id="bg-constellation" aria-hidden="true"></canvas>
+  <div class="ambient-mesh" aria-hidden="true">
+    <div class="mesh-orb orb-1"></div>
+    <div class="mesh-orb orb-2"></div>
+    <div class="mesh-orb orb-3"></div>
+  </div>
+  <!-- Live Sunset/Twilight Atmospheric Wash while dragging Day↔Night Switch -->
+  <div class="sky-transition-veil" id="sky-transition-veil" aria-hidden="true"></div>
+  <div class="noise-overlay" aria-hidden="true"></div>
+
+  <!-- Top Reading / Scroll Progress Line -->
+  <div id="scroll-progress-bar" aria-hidden="true"></div>
+
+  <!-- Custom Spring Physics Cursor (Desktop Fine Pointer Only) -->
+  <div id="custom-cursor" aria-hidden="true">
+    <div class="cursor-dot"></div>
+    <div class="cursor-ring">
+      <span class="cursor-label"></span>
+    </div>
+  </div>
+
+  <!-- Snappy Boot Sequence Preloader -->
+  <div id="preloader" role="status" aria-label="正在加载星图空间">
+    <div class="preloader-inner">
+      <div class="preloader-emblem">
+        <svg viewBox="0 0 80 80" class="preloader-svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="pre-grad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#38bdf8" />
+              <stop offset="50%" stop-color="#818cf8" />
+              <stop offset="100%" stop-color="#34d399" />
+            </linearGradient>
+          </defs>
+          <path class="pre-edge" d="M20 22 L60 22 L20 58 L60 58" fill="none" stroke="url(#pre-grad)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+          <circle class="pre-node n1" cx="20" cy="22" r="5" fill="#38bdf8" />
+          <circle class="pre-node n2" cx="60" cy="22" r="5" fill="#818cf8" />
+          <circle class="pre-node n3" cx="40" cy="40" r="4" fill="#f8fafc" />
+          <circle class="pre-node n4" cx="20" cy="58" r="5" fill="#34d399" />
+          <circle class="pre-node n5" cx="60" cy="58" r="5" fill="#fbbf24" />
+        </svg>
+      </div>
+      <div class="preloader-code">
+        <span class="mono-tag">ZIXIANG.GITHUB.IO</span>
+        <span class="preloader-status" id="preloader-status">INITIALIZING NEURAL GRAPH...</span>
+      </div>
+      <div class="preloader-track">
+        <div class="preloader-fill" id="preloader-fill"></div>
+      </div>
+      <button class="preloader-skip" id="preloader-skip" type="button">点击任意处跳过</button>
+    </div>
+  </div>
+
+  <!-- Floating Glass Navigation Dock -->
+  <header class="nav-dock" id="nav-dock">
+    <div class="nav-inner">
+      <a href="#hero" class="brand-logo magnetic" data-cursor="HOME" aria-label="返回顶部">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="28" height="28">
+            <defs>
+              <linearGradient id="logo-grad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="var(--accent-cyan)" />
+                <stop offset="100%" stop-color="var(--accent-violet)" />
+              </linearGradient>
+            </defs>
+            <path d="M9 10 L27 10 L9 26 L27 26" fill="none" stroke="url(#logo-grad)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+            <circle cx="9" cy="10" r="3" fill="var(--accent-cyan)" />
+            <circle cx="27" cy="10" r="3" fill="var(--accent-violet)" />
+            <circle cx="9" cy="26" r="3" fill="var(--accent-emerald)" />
+            <circle cx="27" cy="26" r="3" fill="var(--accent-amber)" />
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>zixiang</strong><span class="brand-tld">.blog</span>
+        </span>
+        <span class="brand-live-dot" title="在线构建中"></span>
+      </a>
+
+      <nav class="nav-links" id="nav-links" aria-label="主导航">
+        <span class="nav-active-pill" id="nav-active-pill" aria-hidden="true"></span>
+        <a href="#hero" class="nav-link active" data-section="hero">首页</a>
+        <a href="#about" class="nav-link" data-section="about">工作台</a>
+        <a href="#articles" class="nav-link" data-section="articles">文章</a>
+        <a href="#lab" class="nav-link" data-section="lab">GNN 实验室</a>
+        <a href="#terminal-section" class="nav-link" data-section="terminal-section">终端</a>
+      </nav>
+
+      <div class="nav-actions">
+        <button class="icon-pill-btn magnetic" id="cmd-trigger" type="button" title="打开命令面板 (Ctrl+K)" data-cursor="SEARCH">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <span class="cmd-hint">搜索</span>
+          <kbd>⌘K</kbd>
+        </button>
+
+        <button class="icon-btn magnetic" id="sfx-toggle" type="button" title="切换交互音效" aria-label="切换交互音效" aria-pressed="true" data-cursor="AUDIO">
+          <span class="eq-bars" aria-hidden="true">
+            <i></i><i></i><i></i><i></i>
+          </span>
+        </button>
+
+        <!-- ★ SIGNATURE CARTOON DRAGGABLE DAY ↔ NIGHT SKY SLIDER SWITCH ★ -->
+        <div
+          class="sky-switch"
+          id="sky-theme-switch"
+          role="switch"
+          aria-checked="true"
+          aria-label="拖拽或点击切换白天与黑夜模式（左侧白天，右侧黑夜）"
+          tabindex="0"
+          title="左右拖拽或点击切换 ☀️ 白天 ↔ 🌙 黑夜！"
+          data-cursor="DRAG"
+        >
+          <!-- Animated Sky Backdrop (Day → Golden Sunset → Starry Night) -->
+          <div class="sky-layer sky-day" aria-hidden="true"></div>
+          <div class="sky-layer sky-sunset" aria-hidden="true"></div>
+          <div class="sky-layer sky-night" aria-hidden="true"></div>
+
+          <!-- Rolling Cartoon Hills & Silhouette Landscape -->
+          <svg class="sky-scenery-svg" viewBox="0 0 98 42" preserveAspectRatio="none" aria-hidden="true">
+            <!-- Day fluffy clouds (slide down & fade as night falls) -->
+            <g class="sky-clouds">
+              <path d="M56 32 C56 27 61 25 64 27 C66 22 74 22 76 27 C80 26 84 29 83 33 Z" fill="rgba(255,255,255,0.92)" />
+              <path d="M36 37 C36 33 40 31 43 33 C45 29 52 29 54 33 C57 32 60 35 59 38 Z" fill="rgba(255,255,255,0.72)" />
+              <circle cx="78" cy="14" r="3.4" fill="rgba(255,255,255,0.85)" />
+              <circle cx="82.5" cy="15" r="2.7" fill="rgba(255,255,255,0.85)" />
+              <circle cx="74" cy="15.3" r="2.5" fill="rgba(255,255,255,0.85)" />
+              <!-- Tiny cartoon birds gliding in daytime -->
+              <path class="sky-bird b1" d="M46 14 Q48 11 50 14 Q52 11 54 14" fill="none" stroke="rgba(255,255,255,0.85)" stroke-width="1.3" stroke-linecap="round" />
+              <path class="sky-bird b2" d="M58 18 Q59.5 16 61 18 Q62.5 16 64 18" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="1.1" stroke-linecap="round" />
+            </g>
+
+            <!-- Night twinkling stars & shooting star (rise & sparkle as night arrives) -->
+            <g class="sky-stars">
+              <path class="star-sparkle s1" d="M18 11 L19.2 14 L22.2 15.2 L19.2 16.4 L18 19.4 L16.8 16.4 L13.8 15.2 L16.8 14 Z" fill="#fef08a" />
+              <path class="star-sparkle s2" d="M36 9 L36.8 11 L38.8 11.8 L36.8 12.6 L36 14.6 L35.2 12.6 L33.2 11.8 L35.2 11 Z" fill="#e0f2fe" />
+              <circle class="star-dot s3" cx="27" cy="26" r="1.4" fill="#fde68a" />
+              <circle class="star-dot s4" cx="46" cy="22" r="1.2" fill="#c7d2fe" />
+              <circle class="star-dot s5" cx="13" cy="29" r="1.1" fill="#ffffff" />
+              <circle class="star-dot s6" cx="42" cy="31" r="1.3" fill="#bae6fd" />
+              <!-- Shooting star streak -->
+              <line class="shooting-star" x1="50" y1="8" x2="32" y2="18" stroke="url(#shoot-grad)" stroke-width="1.5" stroke-linecap="round" />
+              <defs>
+                <linearGradient id="shoot-grad" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#ffffff" stop-opacity="0" />
+                  <stop offset="100%" stop-color="#fef08a" stop-opacity="1" />
+                </linearGradient>
+              </defs>
+            </g>
+          </svg>
+
+          <!-- Draggable Celestial Cartoon Thumb (Morphs from Smiling Sun ↔ Winking Crater Moon!) -->
+          <div class="sky-thumb" id="sky-thumb" aria-hidden="true">
+            <div class="thumb-halo"></div>
+            <div class="thumb-body">
+              <span class="thumb-sun-bg"></span>
+              <span class="thumb-moon-bg"></span>
+              <!-- Sun rays (shrink & spin away into night) -->
+              <svg class="sun-rays-svg" viewBox="0 0 40 40">
+                <g stroke="#fde047" stroke-width="2.2" stroke-linecap="round">
+                  <line x1="20" y1="2" x2="20" y2="5.5" />
+                  <line x1="20" y1="34.5" x2="20" y2="38" />
+                  <line x1="2" y1="20" x2="5.5" y2="20" />
+                  <line x1="34.5" y1="20" x2="38" y2="20" />
+                  <line x1="7.3" y1="7.3" x2="9.8" y2="9.8" />
+                  <line x1="30.2" y1="30.2" x2="32.7" y2="32.7" />
+                  <line x1="32.7" y1="7.3" x2="30.2" y2="9.8" />
+                  <line x1="9.8" y1="30.2" x2="7.3" y2="32.7" />
+                </g>
+              </svg>
+              <!-- Moon craters (fade in as thumb rolls to right) -->
+              <span class="moon-crater c1"></span>
+              <span class="moon-crater c2"></span>
+              <span class="moon-crater c3"></span>
+              <!-- Cartoon Face that transforms from cheerful Sunny Smile → cozy Moon Wink! -->
+              <svg class="celestial-face" viewBox="0 0 32 32">
+                <!-- Day happy face -->
+                <g class="face-sun">
+                  <circle cx="11.5" cy="14" r="1.7" fill="#7c2d12" />
+                  <circle cx="20.5" cy="14" r="1.7" fill="#7c2d12" />
+                  <circle cx="10.9" cy="13.4" r="0.55" fill="#ffffff" />
+                  <circle cx="19.9" cy="13.4" r="0.55" fill="#ffffff" />
+                  <ellipse cx="8.6" cy="17.2" rx="2.1" ry="1.2" fill="#fb7185" opacity="0.65" />
+                  <ellipse cx="23.4" cy="17.2" rx="2.1" ry="1.2" fill="#fb7185" opacity="0.65" />
+                  <path d="M12.5 18.2 Q16 21.8 19.5 18.2" fill="none" stroke="#7c2d12" stroke-width="1.8" stroke-linecap="round" />
+                </g>
+                <!-- Night dreamy winking moon face -->
+                <g class="face-moon">
+                  <path d="M9.6 14.5 Q11.5 12.4 13.4 14.5" fill="none" stroke="#1e293b" stroke-width="1.7" stroke-linecap="round" />
+                  <circle cx="20.4" cy="14.2" r="1.6" fill="#1e293b" />
+                  <circle cx="19.9" cy="13.6" r="0.55" fill="#ffffff" />
+                  <ellipse cx="9" cy="17.5" rx="2" ry="1.1" fill="#818cf8" opacity="0.45" />
+                  <ellipse cx="23" cy="17.5" rx="2" ry="1.1" fill="#818cf8" opacity="0.45" />
+                  <path d="M13.3 18.6 Q16 20.6 18.7 18.4" fill="none" stroke="#1e293b" stroke-width="1.6" stroke-linecap="round" />
+                </g>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <button class="icon-btn mobile-menu-btn" id="mobile-menu-btn" type="button" aria-label="展开导航菜单" aria-expanded="false">
+          <span class="hamburger"><i></i><i></i></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Live Floating Phase Indicator Pill while dragging the Sky Slider -->
+    <div class="sky-drag-hud" id="sky-drag-hud" hidden>🌅 落日余晖 · 50%</div>
+
+    <!-- Mobile Dropdown Menu -->
+    <div class="mobile-nav-drawer" id="mobile-nav-drawer" hidden>
+      <a href="#hero" class="mobile-nav-link">00 · 首页与星图</a>
+      <a href="#about" class="mobile-nav-link">01 · 数字工作台</a>
+      <a href="#articles" class="mobile-nav-link">02 · 文章与论文笔记</a>
+      <a href="#lab" class="mobile-nav-link">03 · GNN 消息传递实验室</a>
+      <a href="#terminal-section" class="mobile-nav-link">04 · 交互终端</a>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <!-- ==================== SECTION 1: HERO ==================== -->
+    <section class="hero-section section-wrap" id="hero">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <a href="#about" class="hero-status-pill reveal-up magnetic" data-cursor="STATUS">
+            <span class="status-pulse"></span>
+            <span class="mono-text">ONLINE · 2026</span>
+            <span class="pill-divider">/</span>
+            <span>AI Agent · 图神经网络 · 论文阅读</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+          </a>
+
+          <h1 class="hero-title reveal-up" style="--delay: 0.08s">
+            <span class="hero-eyebrow-line">Hello, I'm <span class="scramble-text" data-text="Zixiang Zhang">Zixiang Zhang</span></span>
+            <span class="hero-headline-main">
+              在智能体与图结构之间，<br>
+              绘制一座会呼吸的<span class="kinetic-gradient">思维星图</span>
+            </span>
+          </h1>
+
+          <p class="hero-lead reveal-up" style="--delay: 0.16s">
+            记录学习、论文阅读与项目。<strong>把搞懂的东西写下来，把没搞懂的也写下来。</strong>
+            这里存放着我在 <span class="inline-chip">AI Agent</span>、<span class="inline-chip">GNN</span> 与工程实践中的每一次顿悟、卡壳与实验轨迹。
+          </p>
+
+          <div class="hero-cta-row reveal-up" style="--delay: 0.24s">
+            <a href="#articles" class="btn-primary magnetic" data-cursor="READ">
+              <span class="btn-shimmer" aria-hidden="true"></span>
+              <span>探索文章档案</span>
+              <svg class="btn-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+                <polyline points="12 5 19 12 12 19"></polyline>
+              </svg>
+            </a>
+
+            <a href="#lab" class="btn-glass magnetic" data-cursor="PLAY">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
+              </svg>
+              <span>玩转 GNN 沙盒</span>
+            </a>
+
+            <button class="btn-ghost magnetic" id="hero-open-terminal" type="button" data-cursor="CLI">
+              <span class="mono-text">&gt;_ 交互终端</span>
+            </button>
+          </div>
+
+          <!-- Playful Live Interactive Hint Strip -->
+          <div class="hero-toy-banner reveal-up" style="--delay: 0.30s">
+            <span class="toy-spark">✦</span>
+            <span>小彩蛋：按住右上角 <strong>☀️/🌙 卡通天空滑块</strong> 慢慢左右拖拽，看白昼、落日与星空实时变形！</span>
+          </div>
+
+          <div class="hero-metrics reveal-up" style="--delay: 0.36s">
+            <div class="metric-item">
+              <span class="metric-num" data-count="5" id="metric-post-count">5</span>
+              <span class="metric-label">篇精选文章</span>
+            </div>
+            <div class="metric-sep" aria-hidden="true"></div>
+            <div class="metric-item">
+              <span class="metric-num" data-count="12">12</span>
+              <span class="metric-label">个知识节点</span>
+            </div>
+            <div class="metric-sep" aria-hidden="true"></div>
+            <div class="metric-item">
+              <span class="metric-num">100<small>%</small></span>
+              <span class="metric-label">原生手写动效</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive 3D Knowledge Graph Observatory -->
+        <div class="hero-visual reveal-up" style="--delay: 0.18s">
+          <div class="observatory-card spotlight-card" id="hero-graph-wrap">
+            <div class="obs-header">
+              <div class="obs-title">
+                <span class="dot-group" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="mono-text">NEURAL_ATLAS // 3D GRAPH</span>
+              </div>
+              <span class="obs-badge" id="hero-graph-signal-badge">IDLE</span>
+            </div>
+
+            <div class="obs-canvas-stage" data-cursor="DRAG">
+              <canvas id="hero-graph-canvas"></canvas>
+
+              <!-- Floating Inspector Card when a 3D node is selected -->
+              <div class="node-inspector" id="hero-node-inspector" hidden>
+                <div class="node-inspector-head">
+                  <span class="node-color-dot" id="inspector-dot"></span>
+                  <strong id="inspector-title">AI Agent</strong>
+                  <button class="inspector-close" id="inspector-close" type="button" aria-label="关闭节点详情">×</button>
+                </div>
+                <p id="inspector-desc"></p>
+                <div class="node-inspector-actions">
+                  <button class="mini-chip-btn" id="inspector-pulse-btn" type="button">⚡ 传播信号</button>
+                  <button class="mini-chip-btn primary" id="inspector-filter-btn" type="button">查看相关文章 →</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="obs-footer">
+              <span class="obs-hint">拖拽旋转星图 · 点击节点激发消息传递</span>
+              <div class="obs-controls">
+                <button class="mini-action-btn magnetic" id="hero-trigger-pulse" type="button" data-cursor="PULSE">
+                  ⚡ 消息传递
+                </button>
+                <button class="mini-action-btn magnetic" id="hero-reset-orbit" type="button" title="重置视角" aria-label="重置视角">
+                  ⟳
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <a href="#about" class="scroll-cue" aria-label="向下滚动探索">
+        <span class="scroll-mouse"><i></i></span>
+        <span class="mono-text">SCROLL TO EXPLORE</span>
+      </a>
+    </section>
+
+    <!-- ==================== SECTION 2: BENTO DIGITAL STUDIO ==================== -->
+    <section class="section-wrap" id="about">
+      <div class="section-header reveal-up">
+        <div class="section-kicker">
+          <span class="kicker-num">01</span>
+          <span class="kicker-line"></span>
+          <span class="mono-text">DIGITAL STUDIO &amp; TACTILE TOYS</span>
+        </div>
+        <h2 class="section-title">关于我与交互数字工作台</h2>
+        <p class="section-subtitle">一块会呼吸的 Bento 仪表盘：黑胶氛围唱机、纸飞机发送按钮、昼夜巨型控制台、思维卡片堆与学习脉冲。</p>
+      </div>
+
+      <div class="bento-grid">
+        <!-- Bento A: Persona & Live Identity -->
+        <article class="bento-card bento-persona spotlight-card tilt-card reveal-up">
+          <div class="card-glow" aria-hidden="true"></div>
+          <div class="persona-top">
+            <div class="avatar-orb" aria-hidden="true">
+              <div class="avatar-ring"></div>
+              <div class="avatar-core">Z</div>
+            </div>
+            <div class="persona-meta">
+              <div class="persona-name-row">
+                <h3>Zixiang Zhang</h3>
+                <span class="role-badge">在读学生 · AI &amp; Graph</span>
+              </div>
+              <p class="mono-muted">@zixiang-zhang · GitHub Pages</p>
+            </div>
+            <div class="live-clock-pill" title="当前北京时间">
+              <span class="clock-dot"></span>
+              <span class="mono-text" id="live-clock">--:--:--</span>
+              <span class="clock-tz">CST</span>
+            </div>
+          </div>
+
+          <p class="persona-bio">
+            在读学生，正在系统学习 <strong>AI Agent</strong>、<strong>图神经网络（GNN）</strong> 和各种把顶会论文真正读透的方法。
+            这里不追求装腔作势的完美教程，而是诚实记录每一个问题如何从「一头雾水」走向「豁然开朗」。
+          </p>
+
+          <div class="persona-focus-row">
+            <div class="focus-item">
+              <span class="focus-label">CURRENTLY READING</span>
+              <span class="focus-val">GraphPrompt &amp; Agent Memory</span>
+            </div>
+            <div class="focus-item">
+              <span class="focus-label">CRAFT PRINCIPLE</span>
+              <span class="focus-val">First Principles × Build to Learn</span>
+            </div>
+          </div>
+
+          <div class="persona-links">
+            <a href="https://github.com/zixiang-zhang" target="_blank" rel="noopener noreferrer" class="social-pill magnetic" data-cursor="GITHUB">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.57.1.78-.25.78-.55v-2.16c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.17 1.18a10.9 10.9 0 0 1 5.77 0c2.2-1.49 3.16-1.18 3.16-1.18.63 1.58.24 2.75.12 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.26 5.67.41.36.78 1.06.78 2.14v3.17c0 .31.21.66.79.55A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+              <span>GitHub</span>
+            </a>
+
+            <!-- ★ CARTOON FLYING PAPER AIRPLANE EMAIL BUTTON ★ -->
+            <button class="social-pill paper-plane-btn magnetic copy-email-btn" type="button" data-email="zixiang.zhang2003@gmail.com" data-cursor="FLY">
+              <span class="plane-stage" aria-hidden="true">
+                <svg class="plane-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 2L11 13" />
+                  <path d="M22 2L15 22L11 13L2 9L22 2Z" />
+                </svg>
+                <span class="plane-trail"></span>
+              </span>
+              <span class="plane-label">放飞纸飞机 · 复制邮箱</span>
+            </button>
+
+            <button class="social-pill accent magnetic" id="open-about-post" type="button" data-cursor="READ">
+              <span>完整自述 →</span>
+            </button>
+          </div>
+        </article>
+
+        <!-- Bento B: Cartoon Spinning Vinyl Turntable & Ambient Soundscape -->
+        <article class="bento-card bento-synth spotlight-card tilt-card reveal-up" style="--delay: 0.08s">
+          <div class="card-glow" aria-hidden="true"></div>
+          <div class="bento-head">
+            <div>
+              <span class="bento-kicker">CARTOON VINYL SYNTH</span>
+              <h3>黑胶专注氛围唱机</h3>
+            </div>
+            <button class="synth-play-btn magnetic" id="ambient-play-btn" type="button" aria-label="播放或暂停专注背景音乐" data-cursor="PLAY">
+              <svg class="icon-play" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+              <svg class="icon-pause" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg>
+            </button>
+          </div>
+
+          <div class="vinyl-synth-deck" id="vinyl-deck">
+            <!-- Animated Cartoon Vinyl Turntable -->
+            <div class="vinyl-player" aria-hidden="true">
+              <div class="vinyl-disc">
+                <div class="vinyl-grooves"></div>
+                <div class="vinyl-label">
+                  <span>Z</span>
+                </div>
+              </div>
+              <div class="vinyl-tonearm">
+                <span class="tonearm-pivot"></span>
+                <span class="tonearm-bar"></span>
+                <span class="tonearm-head"></span>
+              </div>
+              <!-- Floating Cartoon Music Notes when playing -->
+              <span class="float-note n1">♪</span>
+              <span class="float-note n2">♫</span>
+              <span class="float-note n3">✦</span>
+            </div>
+
+            <div class="synth-visualizer-wrap">
+              <canvas id="synth-visualizer" width="240" height="72"></canvas>
+              <span class="synth-status-tag" id="synth-status-tag">点播放落下唱针</span>
+            </div>
+          </div>
+
+          <div class="synth-modes" role="group" aria-label="氛围声景模式">
+            <button class="synth-mode-btn active" data-mood="rain" type="button">🌧 雨夜论文</button>
+            <button class="synth-mode-btn" data-mood="cyber" type="button">⚡ 深夜代码</button>
+            <button class="synth-mode-btn" data-mood="cosmos" type="button">✦ 星图冥想</button>
+          </div>
+
+          <div class="synth-volume-row">
+            <span class="mono-muted">VOL</span>
+            <input type="range" id="ambient-volume" min="0" max="100" value="42" aria-label="氛围音量">
+            <span class="mono-muted" id="ambient-vol-label">42%</span>
+          </div>
+        </article>
+
+        <!-- Bento C: Interactive 3D Motto Card Stack -->
+        <article class="bento-card bento-motto spotlight-card reveal-up" style="--delay: 0.14s">
+          <div class="card-glow" aria-hidden="true"></div>
+          <div class="bento-head">
+            <div>
+              <span class="bento-kicker">THOUGHT DECK</span>
+              <h3>思维灵感卡片</h3>
+            </div>
+            <button class="mini-round-btn magnetic" id="next-motto-btn" type="button" title="切换下一张灵感卡片" aria-label="切换下一张灵感卡片" data-cursor="FLIP">
+              ↻
+            </button>
+          </div>
+
+          <div class="motto-deck" id="motto-deck" data-cursor="FLIP" tabindex="0" role="button" aria-label="点击切换下一张思维卡片">
+            <!-- Populated dynamically by main.js -->
+          </div>
+
+          <div class="motto-footer">
+            <span class="mono-muted" id="motto-counter">01 / 05</span>
+            <span class="motto-tip">点击卡片翻阅</span>
+          </div>
+        </article>
+
+        <!-- Bento F (Full-width Interactive Toybar): Deluxe Tactile Cartoon Controls Showcase! -->
+        <article class="bento-card bento-toybox spotlight-card reveal-up" style="--delay: 0.10s">
+          <div class="card-glow" aria-hidden="true"></div>
+          <div class="toybox-inner">
+            <!-- Deluxe Big Interactive Cartoon Day ↔ Night Scenery Slider (Synced with Navbar!) -->
+            <div class="toy-module toy-sky-module">
+              <div class="toy-meta">
+                <span class="bento-kicker">INTERACTIVE SKY SLIDER · 可左右慢慢拖动</span>
+                <h4>昼夜天幕拉杆 · <span id="sky-phase-label">🌌 深夜星空</span></h4>
+              </div>
+              <div
+                class="sky-switch sky-switch-xl"
+                id="sky-theme-switch-xl"
+                role="slider"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="100"
+                aria-label="巨型昼夜卡通拉杆：向左白昼，中间晚霞，向右黑夜"
+                tabindex="0"
+                data-cursor="DRAG"
+              >
+                <div class="sky-layer sky-day" aria-hidden="true"></div>
+                <div class="sky-layer sky-sunset" aria-hidden="true"></div>
+                <div class="sky-layer sky-night" aria-hidden="true"></div>
+                <svg class="sky-scenery-svg" viewBox="0 0 180 58" preserveAspectRatio="none" aria-hidden="true">
+                  <!-- Soft rolling cartoon mountains & pine trees -->
+                  <g class="sky-landscape">
+                    <path class="hill-back" d="M0 58 L0 44 Q28 28 58 43 T124 41 T180 45 L180 58 Z" />
+                    <path class="hill-front" d="M0 58 L0 49 Q42 36 86 48 T180 46 L180 58 Z" />
+                    <!-- Tiny house with lit window at night! -->
+                    <rect class="tiny-house-body" x="134" y="40" width="11" height="9" rx="1" />
+                    <polygon class="tiny-house-roof" points="132,41 139.5,35 147,41" />
+                    <rect class="tiny-house-window" x="137.8" y="43" width="3.4" height="3.4" rx="0.5" />
+                  </g>
+                  <!-- Day clouds & soaring birds -->
+                  <g class="sky-clouds">
+                    <path d="M98 30 C98 24 104 22 108 24 C111 18 121 18 124 24 C129 23 134 27 132 31 Z" fill="rgba(255,255,255,0.93)" />
+                    <path d="M62 21 C62 17 66 15 69 17 C71 13 78 13 80 17 C83 16 86 19 85 22 Z" fill="rgba(255,255,255,0.82)" />
+                    <path class="sky-bird b1" d="M84 31 Q87 27 90 31 Q93 27 96 31" fill="none" stroke="rgba(255,255,255,0.9)" stroke-width="1.5" stroke-linecap="round" />
+                    <path class="sky-bird b2" d="M142 20 Q144 17 146 20 Q148 17 150 20" fill="none" stroke="rgba(255,255,255,0.8)" stroke-width="1.3" stroke-linecap="round" />
+                  </g>
+                  <!-- Night stars & shooting star -->
+                  <g class="sky-stars">
+                    <path class="star-sparkle s1" d="M26 12 L27.5 16 L31.5 17.5 L27.5 19 L26 23 L24.5 19 L20.5 17.5 L24.5 16 Z" fill="#fef08a" />
+                    <path class="star-sparkle s2" d="M68 10 L69.2 13 L72.2 14.2 L69.2 15.4 L68 18.4 L66.8 15.4 L63.8 14.2 L66.8 13 Z" fill="#e0f2fe" />
+                    <path class="star-sparkle s3" d="M98 18 L99 20.5 L101.5 21.5 L99 22.5 L98 25 L97 22.5 L94.5 21.5 L97 20.5 Z" fill="#c7d2fe" />
+                    <circle class="star-dot s4" cx="46" cy="27" r="1.5" fill="#fde68a" />
+                    <circle class="star-dot s5" cx="84" cy="29" r="1.3" fill="#ffffff" />
+                    <circle class="star-dot s6" cx="16" cy="31" r="1.2" fill="#bae6fd" />
+                    <line class="shooting-star" x1="112" y1="8" x2="82" y2="22" stroke="url(#shoot-grad-xl)" stroke-width="1.8" stroke-linecap="round" />
+                    <defs>
+                      <linearGradient id="shoot-grad-xl" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#ffffff" stop-opacity="0" />
+                        <stop offset="100%" stop-color="#fef08a" stop-opacity="1" />
+                      </linearGradient>
+                    </defs>
+                  </g>
+                </svg>
+
+                <div class="sky-thumb sky-thumb-xl" aria-hidden="true">
+                  <div class="thumb-halo"></div>
+                  <div class="thumb-body">
+                    <span class="thumb-sun-bg"></span>
+                    <span class="thumb-moon-bg"></span>
+                    <svg class="sun-rays-svg" viewBox="0 0 40 40">
+                      <g stroke="#fde047" stroke-width="2.2" stroke-linecap="round">
+                        <line x1="20" y1="2" x2="20" y2="5.5" />
+                        <line x1="20" y1="34.5" x2="20" y2="38" />
+                        <line x1="2" y1="20" x2="5.5" y2="20" />
+                        <line x1="34.5" y1="20" x2="38" y2="20" />
+                        <line x1="7.3" y1="7.3" x2="9.8" y2="9.8" />
+                        <line x1="30.2" y1="30.2" x2="32.7" y2="32.7" />
+                        <line x1="32.7" y1="7.3" x2="30.2" y2="9.8" />
+                        <line x1="9.8" y1="30.2" x2="7.3" y2="32.7" />
+                      </g>
+                    </svg>
+                    <span class="moon-crater c1"></span>
+                    <span class="moon-crater c2"></span>
+                    <span class="moon-crater c3"></span>
+                    <svg class="celestial-face" viewBox="0 0 32 32">
+                      <g class="face-sun">
+                        <circle cx="11.5" cy="14" r="1.7" fill="#7c2d12" />
+                        <circle cx="20.5" cy="14" r="1.7" fill="#7c2d12" />
+                        <circle cx="10.9" cy="13.4" r="0.55" fill="#ffffff" />
+                        <circle cx="19.9" cy="13.4" r="0.55" fill="#ffffff" />
+                        <ellipse cx="8.6" cy="17.2" rx="2.1" ry="1.2" fill="#fb7185" opacity="0.65" />
+                        <ellipse cx="23.4" cy="17.2" rx="2.1" ry="1.2" fill="#fb7185" opacity="0.65" />
+                        <path d="M12.5 18.2 Q16 21.8 19.5 18.2" fill="none" stroke="#7c2d12" stroke-width="1.8" stroke-linecap="round" />
+                      </g>
+                      <g class="face-moon">
+                        <path d="M9.6 14.5 Q11.5 12.4 13.4 14.5" fill="none" stroke="#1e293b" stroke-width="1.7" stroke-linecap="round" />
+                        <circle cx="20.4" cy="14.2" r="1.6" fill="#1e293b" />
+                        <circle cx="19.9" cy="13.6" r="0.55" fill="#ffffff" />
+                        <ellipse cx="9" cy="17.5" rx="2" ry="1.1" fill="#818cf8" opacity="0.45" />
+                        <ellipse cx="23" cy="17.5" rx="2" ry="1.1" fill="#818cf8" opacity="0.45" />
+                        <path d="M13.3 18.6 Q16 20.6 18.7 18.4" fill="none" stroke="#1e293b" stroke-width="1.6" stroke-linecap="round" />
+                      </g>
+                    </svg>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="toy-divider" aria-hidden="true"></div>
+
+            <!-- Tactile 3D Mechanical Arcade Switch: Hyper Warp Overdrive -->
+            <div class="toy-module toy-warp-module">
+              <div class="toy-meta">
+                <span class="bento-kicker">3D ARCADE LEVER</span>
+                <h4>星海超频拨杆</h4>
+              </div>
+              <button class="arcade-toggle" id="warp-arcade-switch" type="button" role="switch" aria-checked="false" data-cursor="FLIP">
+                <span class="arcade-led" aria-hidden="true"></span>
+                <span class="arcade-track">
+                  <span class="arcade-knob">
+                    <span class="knob-bolt">⚡</span>
+                  </span>
+                </span>
+                <span class="arcade-label mono-text" id="warp-arcade-label">NORMAL</span>
+              </button>
+            </div>
+
+            <div class="toy-divider" aria-hidden="true"></div>
+
+            <!-- ★ UI/UX STUDIO INSPIRED: ELASTIC RUBBER-BAND SLIDER (Controls Star Velocity!) ★ -->
+            <div class="toy-module toy-elastic-module">
+              <div class="toy-meta">
+                <span class="bento-kicker">ELASTIC SPRING SLIDER · 拉到头会弹性拉伸</span>
+                <h4>星轨引力流速 · <span class="mono-text" id="elastic-val-label">1.0x</span></h4>
+              </div>
+              <div class="elastic-slider-wrap" id="elastic-slider-wrap" data-cursor="DRAG">
+                <span class="elastic-icon left" aria-hidden="true">🐢</span>
+                <div class="elastic-track" id="elastic-track" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-valuenow="35" aria-label="弹性引力流速滑块">
+                  <div class="elastic-fill" id="elastic-fill"></div>
+                  <div class="elastic-thumb" id="elastic-thumb"></div>
+                </div>
+                <span class="elastic-icon right" aria-hidden="true">🚀</span>
+              </div>
+            </div>
+
+            <div class="toy-divider" aria-hidden="true"></div>
+
+            <!-- ★ UI/UX STUDIO INSPIRED: TACTILE 3D KEYCAP & RADAR PULSE ★ -->
+            <div class="toy-module toy-spark-module">
+              <div class="toy-meta">
+                <span class="bento-kicker">TACTILE 3D KEYCAP</span>
+                <h4>解压礼花按键</h4>
+              </div>
+              <button class="keycap-3d-btn" id="confetti-keycap-btn" type="button" data-cursor="BOOM">
+                <span class="keycap-top">
+                  <span class="keycap-emoji">🎉</span>
+                  <span>发射烟花</span>
+                  <strong class="keycap-count mono-text" id="keycap-count">0</strong>
+                </span>
+              </button>
+            </div>
+          </div>
+        </article>
+
+        <!-- Bento D: Learning & Reading Activity Heatmap -->
+        <article class="bento-card bento-heatmap spotlight-card reveal-up" style="--delay: 0.12s">
+          <div class="card-glow" aria-hidden="true"></div>
+          <div class="bento-head wrap-head">
+            <div>
+              <span class="bento-kicker">LEARNING PULSE · 126 DAYS</span>
+              <h3>学习与论文阅读热力图</h3>
+            </div>
+            <div class="seg-control" id="heatmap-mode-tabs" role="tablist">
+              <button class="seg-btn active" data-mode="all" role="tab" aria-selected="true" type="button">综合</button>
+              <button class="seg-btn" data-mode="papers" role="tab" aria-selected="false" type="button">论文</button>
+              <button class="seg-btn" data-mode="code" role="tab" aria-selected="false" type="button">实验</button>
+            </div>
+          </div>
+
+          <div class="heatmap-wrap">
+            <div class="heatmap-grid" id="heatmap-grid" aria-label="过去18周学习热力图"></div>
+            <div class="heatmap-tooltip" id="heatmap-tooltip" hidden></div>
+          </div>
+
+          <div class="heatmap-legend">
+            <span class="mono-muted" id="heatmap-summary">近期保持高频输出与论文拆解</span>
+            <div class="legend-scale" aria-hidden="true">
+              <span>少</span>
+              <i class="lv-0"></i><i class="lv-1"></i><i class="lv-2"></i><i class="lv-3"></i><i class="lv-4"></i>
+              <span>多</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- Bento E: Research Stack Marquee -->
+        <article class="bento-card bento-stack spotlight-card reveal-up" style="--delay: 0.18s">
+          <div class="card-glow" aria-hidden="true"></div>
+          <div class="bento-head">
+            <div>
+              <span class="bento-kicker">RESEARCH RADAR &amp; STACK</span>
+              <h3>技能星轨与研究雷达</h3>
+            </div>
+            <div class="mini-radar" title="实时扫描研究方向" aria-hidden="true">
+              <span class="radar-ring r1"></span>
+              <span class="radar-ring r2"></span>
+              <span class="radar-sweep"></span>
+              <span class="radar-blip b1"></span>
+              <span class="radar-blip b2"></span>
+              <span class="radar-blip b3"></span>
+            </div>
+          </div>
+
+          <div class="marquee-stage">
+            <div class="marquee-track">
+              <div class="marquee-group">
+                <span class="tech-pill cyan">AI Agents</span>
+                <span class="tech-pill violet">Graph Neural Networks</span>
+                <span class="tech-pill emerald">GraphPrompt</span>
+                <span class="tech-pill amber">Paper Reading</span>
+                <span class="tech-pill cyan">PyTorch / PyG</span>
+                <span class="tech-pill violet">ReAct &amp; Tool Use</span>
+              </div>
+              <div class="marquee-group" aria-hidden="true">
+                <span class="tech-pill cyan">AI Agents</span>
+                <span class="tech-pill violet">Graph Neural Networks</span>
+                <span class="tech-pill emerald">GraphPrompt</span>
+                <span class="tech-pill amber">Paper Reading</span>
+                <span class="tech-pill cyan">PyTorch / PyG</span>
+                <span class="tech-pill violet">ReAct &amp; Tool Use</span>
+              </div>
+            </div>
+
+            <div class="marquee-track reverse">
+              <div class="marquee-group">
+                <span class="tech-pill emerald">Python</span>
+                <span class="tech-pill amber">LLM Memory</span>
+                <span class="tech-pill cyan">GitHub Pages</span>
+                <span class="tech-pill violet">Cloudflare / Vercel</span>
+                <span class="tech-pill emerald">LaTeX &amp; Markdown</span>
+                <span class="tech-pill amber">Vanilla HTML/JS</span>
+              </div>
+              <div class="marquee-group" aria-hidden="true">
+                <span class="tech-pill emerald">Python</span>
+                <span class="tech-pill amber">LLM Memory</span>
+                <span class="tech-pill cyan">GitHub Pages</span>
+                <span class="tech-pill violet">Cloudflare / Vercel</span>
+                <span class="tech-pill emerald">LaTeX &amp; Markdown</span>
+                <span class="tech-pill amber">Vanilla HTML/JS</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="stack-bars">
+            <div class="stack-bar-row">
+              <span>AI Agent &amp; LLM 工程</span>
+              <div class="bar-rail"><div class="bar-fill" style="--w: 88%; --bar-c: var(--accent-cyan)"></div></div>
+            </div>
+            <div class="stack-bar-row">
+              <span>图神经网络 &amp; 表示学习</span>
+              <div class="bar-rail"><div class="bar-fill" style="--w: 84%; --bar-c: var(--accent-violet)"></div></div>
+            </div>
+            <div class="stack-bar-row">
+              <span>论文精读 &amp; 结构化沉淀</span>
+              <div class="bar-rail"><div class="bar-fill" style="--w: 92%; --bar-c: var(--accent-emerald)"></div></div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 3: ARTICLES ARCHIVE ==================== -->
+    <section class="section-wrap" id="articles">
+      <div class="section-header reveal-up">
+        <div class="section-kicker">
+          <span class="kicker-num">02</span>
+          <span class="kicker-line"></span>
+          <span class="mono-text">KNOWLEDGE ARCHIVE</span>
+        </div>
+        <div class="section-head-split">
+          <div>
+            <h2 class="section-title">文章与深度笔记</h2>
+            <p class="section-subtitle">从建站底层原理到 GNN、AI Agent 与论文阅读方法论，点击任意卡片进入沉浸式阅读器。</p>
+          </div>
+          <button class="btn-glass compact magnetic" id="open-composer-btn" type="button" data-cursor="WRITE">
+            <span>✍️ Markdown 写作工坊</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Filter, Search & View Controls -->
+      <div class="archive-toolbar reveal-up">
+        <div class="category-pills" id="category-pills" role="tablist" aria-label="文章分类筛选">
+          <!-- Populated dynamically -->
+        </div>
+
+        <div class="toolbar-right">
+          <div class="inline-search-box">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="search" id="article-search-input" placeholder="筛选标题、标签或关键词..." aria-label="筛选文章">
+          </div>
+
+          <button class="tool-toggle-btn" id="bookmark-filter-btn" type="button" title="只看收藏文章" aria-pressed="false">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+            <span id="bookmark-count-badge">0</span>
+          </button>
+
+          <div class="view-switch" role="group" aria-label="布局切换">
+            <button class="view-btn active" data-view="coverflow" type="button" title="3D Cover Flow 轮播视图" aria-label="3D Cover Flow 轮播视图">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="4" width="10" height="16" rx="2"/><path d="M2 7v10M22 7v10"/></svg>
+            </button>
+            <button class="view-btn" data-view="grid" type="button" title="文件夹卡片网格视图" aria-label="文件夹卡片网格视图">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+            </button>
+            <button class="view-btn" data-view="list" type="button" title="编年时间线视图" aria-label="编年时间线视图">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1.5" fill="currentColor"/><circle cx="4" cy="12" r="1.5" fill="currentColor"/><circle cx="4" cy="18" r="1.5" fill="currentColor"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dynamic Articles Container (Supports 3D Cover Flow, Folder-Tab Grid & Timeline List!) -->
+      <div class="articles-container view-coverflow" id="articles-container" aria-live="polite">
+        <!-- Rendered by main.js -->
+      </div>
+
+      <!-- 3D Cover Flow Controls (shown in coverflow mode) -->
+      <div class="coverflow-controls" id="coverflow-controls">
+        <button class="cf-nav-btn magnetic" id="cf-prev-btn" type="button" aria-label="上一篇文章" data-cursor="PREV">←</button>
+        <div class="cf-dots" id="cf-dots"></div>
+        <button class="cf-nav-btn magnetic" id="cf-next-btn" type="button" aria-label="下一篇文章" data-cursor="NEXT">→</button>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 4: INTERACTIVE GNN LAB ==================== -->
+    <section class="section-wrap" id="lab">
+      <div class="section-header reveal-up">
+        <div class="section-kicker">
+          <span class="kicker-num">03</span>
+          <span class="kicker-line"></span>
+          <span class="mono-text">INTERACTIVE GNN PLAYGROUND</span>
+        </div>
+        <h2 class="section-title">图神经网络 · 消息传递实时沙盒</h2>
+        <p class="section-subtitle">
+          把抽象的 GNN 公式 <code>hᵢ⁽ᵏ⁺¹⁾ = σ(Σⱼ∈𝒩(ᵢ) wᵢⱼ hⱼ⁽ᵏ⁾)</code> 变成可触摸的动态光影实验：点击空白添加节点、拖拽拓扑、点击节点注入能量，并亲眼观察特征扩散与过平滑现象！
+        </p>
+      </div>
+
+      <div class="gnn-lab-shell spotlight-card reveal-up">
+        <div class="gnn-toolbar">
+          <div class="gnn-presets" role="group" aria-label="图结构预设">
+            <button class="preset-btn active" data-preset="smallworld" type="button">星云社群</button>
+            <button class="preset-btn" data-preset="communities" type="button">双簇对抗</button>
+            <button class="preset-btn" data-preset="star" type="button">中心枢纽</button>
+            <button class="preset-btn" data-preset="ring" type="button">环状晶格</button>
+          </div>
+
+          <div class="gnn-actions">
+            <button class="btn-primary compact magnetic" id="gnn-step-btn" type="button" data-cursor="STEP">
+              <span>▶ 执行 1 层消息传递</span>
+            </button>
+            <button class="btn-glass compact magnetic" id="gnn-auto-btn" type="button">
+              <span>⟳ 自动演进</span>
+            </button>
+            <button class="btn-glass compact" id="gnn-inject-btn" type="button" title="随机向节点注入新特征颜色">
+              <span>✦ 注入信号</span>
+            </button>
+            <button class="btn-ghost compact" id="gnn-reset-btn" type="button">重置</button>
+          </div>
+        </div>
+
+        <div class="gnn-stage" data-cursor="INTERACT">
+          <canvas id="gnn-playground-canvas"></canvas>
+
+          <div class="gnn-hud">
+            <div class="hud-pill">
+              <span>NODES</span>
+              <strong id="gnn-stat-nodes">0</strong>
+            </div>
+            <div class="hud-pill">
+              <span>EDGES</span>
+              <strong id="gnn-stat-edges">0</strong>
+            </div>
+            <div class="hud-pill accent">
+              <span>LAYER k</span>
+              <strong id="gnn-stat-layer">0</strong>
+            </div>
+            <div class="hud-pill">
+              <span>ENERGY (多样性)</span>
+              <strong id="gnn-stat-energy">1.00</strong>
+            </div>
+          </div>
+
+          <div class="gnn-instructions">
+            <span>🖱 点击节点：注入强特征</span>
+            <span>＋ 点击空白：新增节点并连边</span>
+            <span>✋ 拖拽节点：重构图拓扑</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION 5: INTERACTIVE TERMINAL ==================== -->
+    <section class="section-wrap" id="terminal-section">
+      <div class="section-header reveal-up">
+        <div class="section-kicker">
+          <span class="kicker-num">04</span>
+          <span class="kicker-line"></span>
+          <span class="mono-text">COMMAND LINE INTERFACE</span>
+        </div>
+        <h2 class="section-title">极客交互终端</h2>
+        <p class="section-subtitle">喜欢键盘操作？直接在这里与我的博客对话——试试输入 <code>neofetch</code>、<code>ls</code>、<code>papers</code>、<code>day</code>、<code>night</code> 或 <code>overdrive</code>。</p>
+      </div>
+
+      <div class="terminal-window spotlight-card reveal-up" id="terminal-window">
+        <div class="terminal-chrome">
+          <div class="term-dots" aria-hidden="true">
+            <span class="t-red"></span>
+            <span class="t-amber"></span>
+            <span class="t-green"></span>
+          </div>
+          <div class="term-title mono-text">zixiang@digital-garden: ~/blog (zsh)</div>
+          <div class="term-quick-chips">
+            <button type="button" class="term-chip" data-cmd="neofetch">neofetch</button>
+            <button type="button" class="term-chip" data-cmd="whoami">whoami</button>
+            <button type="button" class="term-chip" data-cmd="ls">ls</button>
+            <button type="button" class="term-chip" data-cmd="papers">papers</button>
+            <button type="button" class="term-chip" data-cmd="overdrive">overdrive ✨</button>
+            <button type="button" class="term-chip" data-cmd="help">help</button>
+          </div>
+        </div>
+
+        <div class="terminal-body" id="terminal-output" tabindex="0">
+          <!-- Output populated by main.js -->
+        </div>
+
+        <form class="terminal-input-row" id="terminal-form" autocomplete="off">
+          <label for="terminal-input" class="term-prompt mono-text">
+            <span class="p-user">zixiang</span><span class="p-sep">@</span><span class="p-host">blog</span> <span class="p-dir">~</span> <span class="p-arrow">❯</span>
+          </label>
+          <input type="text" id="terminal-input" class="mono-text" placeholder="输入命令 (例如 help, ls, open 1, day, night, overdrive)..." spellcheck="false">
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="site-footer section-wrap" id="contact">
+    <div class="footer-card spotlight-card reveal-up">
+      <div class="footer-kinetic-wrap">
+        <span class="mono-text footer-kicker">KEEP LEARNING · KEEP WRITING · STAY CURIOUS</span>
+        <h2 class="footer-display">LET'S EXPLORE THE GRAPH</h2>
+        <p class="footer-desc">如果你也在研究 AI Agent、图神经网络，或者只是想聊聊某篇有趣的论文与项目，欢迎随时联系我。</p>
+
+        <div class="footer-cta-group">
+          <a href="https://github.com/zixiang-zhang" target="_blank" rel="noopener noreferrer" class="btn-primary magnetic" data-cursor="GITHUB">
+            <span class="btn-shimmer" aria-hidden="true"></span>
+            <span>访问 GitHub @zixiang-zhang</span>
+          </a>
+          <button class="btn-glass paper-plane-btn magnetic copy-email-btn" type="button" data-email="zixiang.zhang2003@gmail.com" data-cursor="FLY">
+            <span class="plane-stage" aria-hidden="true">
+              <svg class="plane-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 2L11 13" />
+                <path d="M22 2L15 22L11 13L2 9L22 2Z" />
+              </svg>
+              <span class="plane-trail"></span>
+            </span>
+            <span class="plane-label">zixiang.zhang2003@gmail.com</span>
+          </button>
+          <button class="btn-ghost magnetic" id="overdrive-btn" type="button" data-cursor="PARTY">
+            <span>✨ 点燃星海特效</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <div class="footer-meta">
+          <span>© 2026 Zixiang Zhang</span>
+          <span class="sep">·</span>
+          <span>纯原生 HTML / CSS / JS 手工构建 · 托管于 GitHub Pages</span>
+        </div>
+        <div class="footer-telemetry mono-text">
+          <span>SESSION <strong id="session-timer">00:00</strong></span>
+          <span class="sep">·</span>
+          <span>快捷键 <kbd>⌘K</kbd></span>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ★ CARTOON EYE-TRACKING AI AGENT MASCOT ("GRAPHBOT") ★ -->
+  <div class="mascot-dock" id="mascot-dock">
+    <div class="mascot-bubble" id="mascot-bubble" hidden>
+      <span id="mascot-speech">嗨！试着拖动右上角的太阳滑块切换昼夜 ✨</span>
+    </div>
+    <button class="mascot-btn" id="mascot-btn" type="button" aria-label="与小图 AI 助手互动" data-cursor="POKE">
+      <svg class="mascot-svg" viewBox="0 0 72 72" aria-hidden="true">
+        <defs>
+          <linearGradient id="bot-shell" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#f8fafc" />
+            <stop offset="100%" stop-color="#cbd5e1" />
+          </linearGradient>
+          <linearGradient id="bot-visor" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#0f172a" />
+            <stop offset="100%" stop-color="#1e1b4b" />
+          </linearGradient>
+        </defs>
+        <!-- Bouncing Antenna -->
+        <line class="bot-antenna" x1="36" y1="14" x2="36" y2="6" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round" />
+        <circle class="bot-bulb" cx="36" cy="5.5" r="3.6" fill="#38bdf8" />
+        <!-- Cute side ears -->
+        <rect x="8" y="30" width="6" height="14" rx="3" fill="#818cf8" />
+        <rect x="58" y="30" width="6" height="14" rx="3" fill="#818cf8" />
+        <!-- Rounded glossy robot head -->
+        <rect x="13" y="15" width="46" height="42" rx="18" fill="url(#bot-shell)" stroke="rgba(255,255,255,0.65)" stroke-width="1.5" />
+        <!-- Glassy dark visor -->
+        <rect x="19" y="24" width="34" height="21" rx="10" fill="url(#bot-visor)" />
+        <!-- Tracking Eyes Group -->
+        <g class="bot-eyes" id="bot-eyes">
+          <g class="bot-eye-left">
+            <circle cx="29" cy="34.5" r="4.2" fill="#38bdf8" class="eye-glow" />
+            <circle cx="27.8" cy="33.2" r="1.4" fill="#ffffff" />
+          </g>
+          <g class="bot-eye-right">
+            <circle cx="43" cy="34.5" r="4.2" fill="#38bdf8" class="eye-glow" />
+            <circle cx="41.8" cy="33.2" r="1.4" fill="#ffffff" />
+          </g>
+          <!-- Day Mode Cute Sunglasses (appear in Light Mode!) -->
+          <g class="bot-shades">
+            <rect x="22" y="30" width="12.5" height="8.5" rx="3" fill="#0f172a" stroke="#fbbf24" stroke-width="1.4" />
+            <rect x="37.5" y="30" width="12.5" height="8.5" rx="3" fill="#0f172a" stroke="#fbbf24" stroke-width="1.4" />
+            <line x1="34.5" y1="33.5" x2="37.5" y2="33.5" stroke="#fbbf24" stroke-width="1.5" />
+            <line x1="24.5" y1="32" x2="27.5" y2="36" stroke="rgba(255,255,255,0.45)" stroke-width="1.2" stroke-linecap="round" />
+            <line x1="40" y1="32" x2="43" y2="36" stroke="rgba(255,255,255,0.45)" stroke-width="1.2" stroke-linecap="round" />
+          </g>
+        </g>
+        <!-- Tiny Smile & Cheeks -->
+        <ellipse cx="22.5" cy="40.5" rx="2.4" ry="1.3" fill="#fb7185" opacity="0.55" />
+        <ellipse cx="49.5" cy="40.5" rx="2.4" ry="1.3" fill="#fb7185" opacity="0.55" />
+        <path class="bot-mouth" d="M32 49 Q36 52.5 40 49" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round" />
+      </svg>
+    </button>
+  </div>
+
+  <!-- ★ CARTOON ROCKET LAUNCH ORBITAL SCROLL-TO-TOP BUTTON ★ -->
+  <button class="scroll-top-orb magnetic" id="scroll-top-btn" type="button" aria-label="点火发射返回顶部" data-cursor="LAUNCH">
+    <svg class="orb-ring-svg" viewBox="0 0 56 56" aria-hidden="true">
+      <circle class="orb-track" cx="28" cy="28" r="24"></circle>
+      <circle class="orb-progress" id="orb-progress-circle" cx="28" cy="28" r="24"></circle>
+    </svg>
+    <svg class="rocket-svg" viewBox="0 0 36 36" aria-hidden="true">
+      <!-- Rocket Flame (roars on hover & launch!) -->
+      <path class="rocket-flame" d="M18 26 C15 28 15 32 18 35 C21 32 21 28 18 26 Z" fill="#fb923c" />
+      <path class="rocket-flame-core" d="M18 26 C16.5 27.5 16.5 30 18 32 C19.5 30 19.5 27.5 18 26 Z" fill="#fef08a" />
+      <!-- Rocket Fins -->
+      <path d="M13 20 L9 25 L13.5 24 Z" fill="#818cf8" />
+      <path d="M23 20 L27 25 L22.5 24 Z" fill="#818cf8" />
+      <!-- Rocket Fuselage -->
+      <path d="M18 5 C14 9 12.5 15 13 24 L23 24 C23.5 15 22 9 18 5 Z" fill="#f8fafc" stroke="#38bdf8" stroke-width="1.2" />
+      <!-- Nose cone -->
+      <path d="M18 5 C16.2 7 15.2 9 14.8 11 L21.2 11 C20.8 9 19.8 7 18 5 Z" fill="#38bdf8" />
+      <!-- Porthole Window -->
+      <circle cx="18" cy="16.5" r="3" fill="#0f172a" stroke="#38bdf8" stroke-width="1.2" />
+      <circle cx="17.2" cy="15.7" r="0.9" fill="#ffffff" />
+    </svg>
+  </button>
+
+  <!-- ==================== IMMERSIVE ARTICLE READER MODAL ==================== -->
+  <div class="reader-overlay" id="reader-overlay" role="dialog" aria-modal="true" aria-labelledby="reader-title" hidden>
+    <div class="reader-backdrop" id="reader-backdrop"></div>
+    <div class="reader-shell" id="reader-shell">
+      <div class="reader-progress-track">
+        <div class="reader-progress-fill" id="reader-progress-fill"></div>
+      </div>
+
+      <div class="reader-topbar">
+        <div class="reader-topbar-left">
+          <button class="reader-icon-btn" id="reader-close-btn" type="button" aria-label="关闭阅读器">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+            <span>返回列表</span>
+          </button>
+          <span class="reader-crumb mono-muted" id="reader-crumb">ARTICLE</span>
+        </div>
+
+        <div class="reader-topbar-right">
+          <div class="font-size-group" role="group" aria-label="字号调节">
+            <button type="button" class="reader-mini-btn" id="font-dec-btn" title="缩小字号">A-</button>
+            <button type="button" class="reader-mini-btn" id="font-reset-btn" title="默认字号">A</button>
+            <button type="button" class="reader-mini-btn" id="font-inc-btn" title="增大字号">A+</button>
+          </div>
+          <button type="button" class="reader-icon-btn" id="reader-focus-btn" title="专注阅读模式 (隐藏目录)">
+            <span>专注</span>
+          </button>
+          <button type="button" class="reader-icon-btn" id="reader-bookmark-btn" title="收藏本文">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+          </button>
+          <button type="button" class="reader-icon-btn" id="reader-share-btn" title="复制文章链接">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="reader-scroll-area" id="reader-scroll-area">
+        <div class="reader-layout">
+          <article class="reader-article">
+            <header class="reader-article-head">
+              <div class="reader-meta-row" id="reader-meta-row"></div>
+              <h1 id="reader-title"></h1>
+              <p class="reader-excerpt" id="reader-excerpt"></p>
+              <div class="reader-tags" id="reader-tags"></div>
+            </header>
+
+            <div class="reader-prose" id="reader-prose"></div>
+
+            <footer class="reader-article-footer">
+              <div class="clap-box">
+                <button class="clap-btn magnetic" id="reader-clap-btn" type="button" data-cursor="CLAP">
+                  <span class="clap-emoji">👏</span>
+                  <span>为这篇文章鼓掌</span>
+                  <strong id="reader-clap-count">0</strong>
+                </button>
+                <span class="clap-sub">每次点击都会触发粒子礼花并升调演奏</span>
+              </div>
+
+              <div class="reader-nav-cards" id="reader-nav-cards"></div>
+            </footer>
+          </article>
+
+          <aside class="reader-toc-aside" id="reader-toc-aside" aria-label="文章目录">
+            <div class="toc-sticky">
+              <div class="toc-title mono-text">ON THIS PAGE</div>
+              <nav class="toc-list" id="reader-toc-list"></nav>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== COMMAND PALETTE (⌘K) ==================== -->
+  <div class="cmd-overlay" id="cmd-overlay" role="dialog" aria-modal="true" aria-label="命令面板" hidden>
+    <div class="cmd-backdrop" id="cmd-backdrop"></div>
+    <div class="cmd-dialog">
+      <div class="cmd-input-wrap">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="cmd-input" placeholder="搜索文章、跳转页面、切换昼夜模式或运行特效..." autocomplete="off" spellcheck="false">
+        <kbd>ESC</kbd>
+      </div>
+      <div class="cmd-results" id="cmd-results" role="listbox"></div>
+      <div class="cmd-footer mono-text">
+        <span><kbd>↑</kbd><kbd>↓</kbd> 选择</span>
+        <span><kbd>↵</kbd> 执行</span>
+        <span><kbd>ESC</kbd> 关闭</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MARKDOWN DRAFT STUDIO MODAL ==================== -->
+  <div class="cmd-overlay" id="composer-overlay" role="dialog" aria-modal="true" aria-label="Markdown 写作与预览工坊" hidden>
+    <div class="cmd-backdrop" id="composer-backdrop"></div>
+    <div class="composer-dialog">
+      <div class="composer-header">
+        <div>
+          <h3>✍️ Markdown 写作与预览工坊</h3>
+          <p class="mono-muted">在这里试写新文章，实时预览排版，并一键导出可粘贴进 js/posts-data.js 的代码</p>
+        </div>
+        <div class="composer-head-actions">
+          <button class="btn-primary compact" id="composer-export-btn" type="button">📋 复制文章代码</button>
+          <button class="reader-icon-btn" id="composer-close-btn" type="button" aria-label="关闭工坊">×</button>
+        </div>
+      </div>
+      <div class="composer-meta-inputs">
+        <input type="text" id="comp-title" value="我的新思考：从图神经网络到 Agent 记忆" placeholder="文章标题">
+        <input type="text" id="comp-category" value="论文笔记" placeholder="分类 (例如 AI Agent / 图神经网络)">
+        <input type="text" id="comp-tags" value="GNN, Agent, 思考" placeholder="标签 (逗号分隔)">
+      </div>
+      <div class="composer-split">
+        <textarea id="comp-markdown" spellcheck="false" aria-label="Markdown 源码">## 为什么写下这篇笔记？
+
+把**搞懂的东西**写下来，也把*还没搞懂的疑问*留在这里。
+
+> [!TIP]
+> 在这里输入标准 Markdown，右侧会即时渲染为与博客完全一致的精排效果！
+
+### 核心代码灵感
+
+```python
+def message_passing(node_feats, adj):
+    # 聚合邻居特征，更新节点表征
+    return adj @ node_feats
+```
+
+- 支持多级标题、引用提示框
+- 支持代码块高亮与一键复制
+- 写完点击右上角「复制文章代码」，粘贴进 `js/posts-data.js` 推送 GitHub 即可上线！</textarea>
+        <div class="composer-preview reader-prose" id="comp-preview"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Stack -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <!-- Modular Zero-Build Scripts (works seamlessly on GitHub Pages AND file://) -->
+  <script defer src="js/posts-data.js"></script>
+  <script defer src="js/markdown.js"></script>
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/graph-canvas.js"></script>
+  <script defer src="js/main.js"></script>
 </body>
 </html>
