@@ -14,16 +14,19 @@ window.ZBlog = window.ZBlog || {};
   var STORAGE_MODEL = "zblog-deepseek-model";
   var DEEPSEEK_ENDPOINT = "https://api.deepseek.com/chat/completions";
 
-  function buildSystemPrompt() {
+  function buildSystemPrompt(modelName) {
     var Z = window.ZBlog || {};
     var site = Z.SITE_CONFIG || {};
     var posts = Z.POSTS || [];
+    var modelLabel = modelName === "deepseek-reasoner"
+      ? "DeepSeek-R1（deepseek-reasoner，深度推理模式）"
+      : "DeepSeek-V3（deepseek-chat，极速对话模式）";
     var postList = posts.map(function (p) {
       return "- [" + p.slug + "] 《" + p.title + "》（" + p.category + "，" + p.date + "）：" + p.excerpt;
     }).join("\n");
 
     return [
-      "你是「小图（GraphBot）」，Zixiang Zhang（@zixiang-zhang）个人博客 https://zixiang-zhang.github.io 上的智能网页助手。",
+      "你是「小图（GraphBot）」，Zixiang Zhang（@zixiang-zhang）个人博客 https://zixiang-zhang.github.io 上的智能网页助手，底层由深度求索的 " + modelLabel + " 模型驱动（如果访客问你是什么模型，直接大方告诉他们你是基于 DeepSeek，当前运行在 " + modelLabel + "，并可点击聊天框顶部的 V3/R1 按钮切换）。",
       "博主简介：" + (site.bio || "在读学生，正在学 AI Agent、图神经网络和各种把论文读懂的方法。"),
       "博客理念：" + (site.tagline || "把搞懂的东西写下来，把没搞懂的也写下来。"),
       "本站核心交互功能：可拖拽卡通昼夜天空滑块（白天/落日/黑夜）、Hero 3D 思维星图、3D Cover Flow 文章轮播、黑胶专注音景唱机、弹性引力流速滑块、3D 超频拨杆、可交互 GNN 消息传递沙盒、极客终端、Markdown 写作工坊与 Ctrl+K 命令面板。",
@@ -298,7 +301,7 @@ window.ZBlog = window.ZBlog || {};
             stream: true,
             temperature: 0.7,
             max_tokens: 1600,
-            messages: [{ role: "system", content: buildSystemPrompt() }].concat(history)
+            messages: [{ role: "system", content: buildSystemPrompt(model) }].concat(history)
           })
         });
 
