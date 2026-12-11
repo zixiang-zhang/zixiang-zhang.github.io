@@ -1105,13 +1105,8 @@
       });
 
       card.addEventListener("click", function () {
-        if (state.viewMode === "coverflow" && idx !== state.coverflowIdx) {
-          state.coverflowIdx = idx;
-          updateCoverFlowLayout(filtered);
-          if (Z.audio) Z.audio.playTick();
-        } else {
-          openArticleReader(post.slug);
-        }
+        if (state.viewMode === "coverflow") return; // container handler below
+        openArticleReader(post.slug);
       });
 
       articlesWrap.appendChild(card);
@@ -1188,6 +1183,41 @@
       });
     }
 
+    // Cover Flow click: clicking a side card centers it, clicking the
+    // center card opens the reader. Resolved by geometry at container
+    // level because side cards under the 3D stack don't reliably
+    // receive their own click events.
+    if (articlesWrap) {
+      articlesWrap.addEventListener("click", function (e) {
+        if (state.viewMode !== "coverflow") return;
+        if (articlesWrap._suppressClickUntil && Date.now() < articlesWrap._suppressClickUntil) return;
+        if (e.target.closest && e.target.closest(".card-bookmark-mini")) return;
+        var f = getFilteredPosts();
+        if (f.length === 0) return;
+        var cards = articlesWrap.querySelectorAll(".article-card");
+        var bestIdx = -1;
+        var bestAbs = Infinity;
+        cards.forEach(function (card, idx) {
+          var r = card.getBoundingClientRect();
+          var inside = e.clientX >= r.left && e.clientX <= r.right &&
+                       e.clientY >= r.top && e.clientY <= r.bottom;
+          var abs = Math.abs(idx - state.coverflowIdx);
+          if (inside && abs <= 2 && abs < bestAbs) {
+            bestAbs = abs;
+            bestIdx = idx;
+          }
+        });
+        if (bestIdx === -1) return;
+        if (bestIdx !== state.coverflowIdx) {
+          state.coverflowIdx = bestIdx;
+          updateCoverFlowLayout(f);
+          if (Z.audio) Z.audio.playTick();
+        } else {
+          openArticleReader(f[bestIdx].slug);
+        }
+      });
+    }
+
     // Swipe support on Cover Flow container
     if (articlesWrap) {
       var swipeStartX = 0;
@@ -1204,6 +1234,7 @@
             ? Math.min(f.length - 1, state.coverflowIdx + 1)
             : Math.max(0, state.coverflowIdx - 1);
           updateCoverFlowLayout(f);
+          articlesWrap._suppressClickUntil = Date.now() + 400;
           if (Z.audio) Z.audio.playTick();
         }
       });
