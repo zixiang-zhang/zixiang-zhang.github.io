@@ -40,7 +40,7 @@ window.ZBlog = window.ZBlog || {};
       canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      var starCount = Math.min(190, Math.max(70, Math.floor((width * height) / 8500)));
+      var starCount = Math.min(280, Math.max(110, Math.floor((width * height) / 5600)));
       if (stars.length !== starCount) {
         stars = [];
         var starColors = ["255,255,255", "186,225,255", "255,236,190", "203,213,255"];
@@ -48,7 +48,7 @@ window.ZBlog = window.ZBlog || {};
           stars.push({
             x: Math.random() * width,
             y: Math.random() * height,
-            r: 0.5 + Math.random() * 1.35,
+            r: 0.7 + Math.random() * 1.6,
             color: starColors[si % starColors.length],
             phase: Math.random() * Math.PI * 2,
             twinkle: 0.6 + Math.random() * 1.8
@@ -94,10 +94,10 @@ window.ZBlog = window.ZBlog || {};
       // Twinkling stars
       for (var i = 0; i < stars.length; i++) {
         var st = stars[i];
-        var tw = reducedMotion ? 0.75 : 0.55 + 0.45 * Math.sin(t * st.twinkle + st.phase);
+        var tw = reducedMotion ? 0.85 : 0.68 + 0.32 * Math.sin(t * st.twinkle + st.phase);
         ctx.beginPath();
         ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(" + st.color + "," + (0.85 * tw * nightAlpha) + ")";
+        ctx.fillStyle = "rgba(" + st.color + "," + (0.98 * tw * nightAlpha) + ")";
         ctx.fill();
         if (st.r > 1.45) { // sparkle cross on the brightest stars
           var arm = st.r * 4.2 * tw;
@@ -111,8 +111,8 @@ window.ZBlog = window.ZBlog || {};
       }
 
       // Crescent moon, top-right, with soft halo
-      var mx = width - Math.max(84, width * 0.09);
-      var my = Math.max(96, height * 0.14);
+      var mx = width * 0.545;
+      var my = Math.max(112, height * 0.15);
       var mr = Math.min(36, Math.max(24, width * 0.026));
       var halo = ctx.createRadialGradient(mx, my, mr * 0.4, mx, my, mr * 3.4);
       halo.addColorStop(0, "rgba(254, 243, 199," + (0.20 * nightAlpha) + ")");
@@ -150,7 +150,7 @@ window.ZBlog = window.ZBlog || {};
           life: 0,
           maxLife: 55 + Math.random() * 35
         });
-        nextMeteorAt = now + 2600 + Math.random() * 4200;
+        nextMeteorAt = now + 1800 + Math.random() * 3200;
       }
       for (var m = meteors.length - 1; m >= 0; m--) {
         var mt = meteors[m];
