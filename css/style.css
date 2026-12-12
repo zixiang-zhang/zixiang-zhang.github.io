@@ -5912,10 +5912,6 @@ html[data-theme="light"] .bot-shades {
   opacity:var(--sky-t);
   transition:opacity .3s linear;will-change:transform,opacity;
 }
-.change-glow{position:absolute;inset:4% 2%;border-radius:50%;
-  background:radial-gradient(ellipse at 64% 40%,rgba(220,203,160,.18),rgba(220,203,160,0) 62%);
-  animation:changeGlow 7s ease-in-out infinite alternate}
-@keyframes changeGlow{from{opacity:.45;transform:scale(.97)}to{opacity:1;transform:scale(1.04)}}
 .change-img{display:block;width:100%;height:auto;
   animation:changeFly 16s ease-in-out infinite alternate;will-change:transform}
 @keyframes changeFly{
@@ -5930,4 +5926,4 @@ html[data-theme="light"] .bot-shades {
   30%{opacity:.95}
   100%{transform:translate(var(--dx,-34px),var(--dy,20px)) scale(1.15);opacity:0}}
 @media(max-width:760px){.change-sky{width:64vw;right:calc(max(72px,9.5vw) + 8px)}}
-@media(prefers-reduced-motion:reduce){.change-img,.change-glow,.change-spark{animation:none}}
+@media(prefers-reduced-motion:reduce){.change-img,.change-spark{animation:none}}
