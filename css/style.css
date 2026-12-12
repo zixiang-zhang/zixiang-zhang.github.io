@@ -5977,10 +5977,10 @@ html[data-theme="light"] .bot-shades {
   position: fixed;
   z-index: -2;
   pointer-events: none;
-  width: clamp(260px, 28vw, 440px);
-  right: calc(max(72px, 9.5vw) + 28px);
-  top: calc(max(106px, 14.5vh) + 4px);
-  opacity: calc(var(--sky-t) * 0.92);
+  width: clamp(300px, 34vw, 520px);
+  right: calc(max(72px, 9.5vw) + 82px);
+  top: calc(max(106px, 14.5vh) + 38px);
+  opacity: var(--sky-t);
   will-change: opacity;
 }
 
@@ -6023,10 +6023,8 @@ body.modal-open .change-spark {
 
 @media (max-width: 760px) {
   .change-sky {
-    width: clamp(190px, 52vw, 270px);
-    right: calc(max(72px, 9.5vw) - 8px);
-    top: calc(max(106px, 14.5vh) + 12px);
-    opacity: calc(var(--sky-t) * 0.48);
+    width: 64vw;
+    right: calc(max(72px, 9.5vw) + 8px);
   }
 }
 
