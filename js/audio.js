@@ -198,6 +198,19 @@ window.ZBlog = window.ZBlog || {};
     });
   }
 
+  // Soft cosmic starburst scatter + dreamy distant harp return for optical starlight clock
+  function playStarScatter() {
+    if (!sfxEnabled) return;
+    playTone({ type: "sine", freq: 340, freqEnd: 110, dur: 0.26, vol: 0.046, delay: 0 });
+    playTone({ type: "sine", freq: 1318.5, freqEnd: 1975.5, dur: 0.22, vol: 0.018, delay: 0.02 });
+    playTone({ type: "sine", freq: 1568.0, freqEnd: 1046.5, dur: 0.24, vol: 0.016, delay: 0.09 });
+    playTone({ type: "sine", freq: 2093.0, freqEnd: 1318.5, dur: 0.28, vol: 0.014, delay: 0.16 });
+    playTone({ type: "sine", freq: 523.25, dur: 0.34, vol: 0.015, delay: 1.05 });
+    playTone({ type: "sine", freq: 659.25, dur: 0.36, vol: 0.015, delay: 1.20 });
+    playTone({ type: "sine", freq: 783.99, dur: 0.40, vol: 0.015, delay: 1.35 });
+    playTone({ type: "sine", freq: 1046.5, dur: 0.48, vol: 0.013, delay: 1.50 });
+  }
+
   /* ---------- Real Third-Party HTTPS Music Stream Player ---------- */
   function getActiveEl() {
     return usingFallback ? fallbackEl : audioEl;
@@ -449,6 +462,7 @@ window.ZBlog = window.ZBlog || {};
     playLaunch: playLaunch,
     playParachute: playParachute,
     playSparkle: playSparkle,
+    playStarScatter: playStarScatter,
     playStream: playStream,
     pauseStream: pauseStream,
     resumeOrPlay: resumeOrPlay,

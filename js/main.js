@@ -1193,6 +1193,7 @@
       if (state.overdrive) {
         var rect = (originEl || arcadeSwitch || document.body).getBoundingClientRect();
         spawnBurst(rect.left + rect.width / 2, rect.top + rect.height / 2, 22, ["⚡", "✦", "★", "🌌"]);
+        if (Z.stardustClock) Z.stardustClock.scatter({ silent: true });
         showToast("星海超频模式已激活 ⚡ 粒子引力加速！", "⚡");
         sayMascot("哇哦！超频引擎启动，满屏星图都在加速跃迁 🚀");
       } else {

@@ -24,7 +24,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
 
-  <link rel="stylesheet" href="css/style.css?v=20261212i">
+  <link rel="stylesheet" href="css/style.css?v=20261212j">
 
   <!-- Prevent theme & Chang'e night-layer flash on load -->
   <script>
@@ -1156,20 +1156,21 @@
     </section>
   </main>
 
-  <!-- ==================== FOOTER ==================== -->
+  <!-- ==================== COMPACT FOOTER & OPTICAL STARLIGHT CLOCK ==================== -->
   <footer class="site-footer section-wrap" id="contact">
     <div class="footer-card spotlight-card reveal-up">
-      <div class="footer-kinetic-wrap">
-        <span class="mono-text footer-kicker">KEEP LEARNING · KEEP WRITING · STAY CURIOUS</span>
-        <h2 class="footer-display">LET'S EXPLORE THE GRAPH</h2>
-        <p class="footer-desc">如果你也在研究 AI Agent、图神经网络，或者只是想聊聊某篇有趣的论文与项目，欢迎随时联系我。</p>
+      <div class="footer-top-strip">
+        <div class="footer-brand-block">
+          <h2 class="footer-display">LET'S EXPLORE THE GRAPH</h2>
+          <p class="footer-desc">研究 AI Agent、图神经网络，或想聊聊有趣的论文与项目，欢迎随时联系我。</p>
+        </div>
 
         <div class="footer-cta-group">
-          <a href="https://github.com/zixiang-zhang" target="_blank" rel="noopener noreferrer" class="btn-primary magnetic" data-cursor="GITHUB">
+          <a href="https://github.com/zixiang-zhang" target="_blank" rel="noopener noreferrer" class="btn-primary compact magnetic" data-cursor="GITHUB">
             <span class="btn-shimmer" aria-hidden="true"></span>
             <span>访问 GitHub @zixiang-zhang</span>
           </a>
-          <button class="btn-glass paper-plane-btn magnetic copy-email-btn" type="button" data-email="zixiang.zhang2003@gmail.com" data-cursor="FLY">
+          <button class="btn-glass compact paper-plane-btn magnetic copy-email-btn" type="button" data-email="zixiang.zhang2003@gmail.com" data-cursor="FLY">
             <span class="plane-stage" aria-hidden="true">
               <svg class="plane-svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M22 2L11 13" />
@@ -1179,9 +1180,32 @@
             </span>
             <span class="plane-label">zixiang.zhang2003@gmail.com</span>
           </button>
-          <button class="btn-ghost magnetic" id="overdrive-btn" type="button" data-cursor="PARTY">
+          <button class="btn-ghost compact magnetic" id="overdrive-btn" type="button" data-cursor="PARTY">
             <span>✨ 点燃星海特效</span>
           </button>
+        </div>
+      </div>
+
+      <!-- ★ Astronomical Optical Starlight Clock ★ -->
+      <div class="stardust-clock-box" id="stardust-clock-box">
+        <div class="stardust-canvas-area">
+          <canvas id="stardust-clock-canvas" data-cursor="BOOM" aria-label="天文微光学星辉实时时钟（点击触发满屏星散与萤火回流）"></canvas>
+          <button type="button" class="stardust-boom-btn" id="stardust-boom-btn" title="点击繁星任意处，触发满屏星散与萤火柔滑回流">
+            <span>✦</span><span>星散归流</span>
+          </button>
+        </div>
+
+        <div class="sec-filament-track" aria-hidden="true">
+          <div class="sec-filament-fill" id="stardust-sec-fill"></div>
+        </div>
+
+        <div class="sd-telemetry-ribbon">
+          <div class="sd-telemetry-left">
+            <strong id="sd-date">--年--月--日</strong>
+            <span class="sep">·</span>
+            <span class="mono-text sd-year-pct" id="sd-yr-pct">年度进度 --%</span>
+          </div>
+          <div class="sd-countdown-glow" id="sd-newyear">🎆 距新年 --天 --:--:--</div>
         </div>
       </div>
 
@@ -1189,7 +1213,7 @@
         <div class="footer-meta">
           <span>© 2026 Zixiang Zhang</span>
           <span class="sep">·</span>
-          <span>纯原生 HTML / CSS / JS 手工构建 · 托管于 GitHub Pages</span>
+          <span id="footer-ny-short">✨ 距新年还有 -- 天</span>
         </div>
         <div class="footer-telemetry mono-text">
           <span>SESSION <strong id="session-timer">00:00</strong></span>
@@ -1525,11 +1549,12 @@ def message_passing(node_feats, adj):
   <!-- Modular Zero-Build Scripts (works seamlessly on GitHub Pages AND file://) -->
   <script defer src="js/posts-data.js?v=20261212h"></script>
   <script defer src="js/markdown.js?v=20261212h"></script>
-  <script defer src="js/audio.js?v=20261212e"></script>
+  <script defer src="js/audio.js?v=20261212j"></script>
   <script defer src="js/graph-canvas.js?v=20261212b"></script>
   <script defer src="js/gnn-encoder.js?v=20261212a"></script>
   <script defer src="js/ai-assistant.js?v=20261211j"></script>
-  <script defer src="js/main.js?v=20261212h"></script>
+  <script defer src="js/stardust-clock.js?v=20261212j"></script>
+  <script defer src="js/main.js?v=20261212j"></script>
   <script defer src="js/change-sky.js?v=20261212h"></script>
 </body>
 </html>
