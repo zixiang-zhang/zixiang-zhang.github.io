@@ -1,7 +1,8 @@
 /* ==========================================================================
-   LIGHTWEIGHT ZERO-DEPENDENCY MARKDOWN ENGINE
-   Supports headings + TOC extraction, syntax-highlighted code blocks with
-   copy buttons, callouts (> [!TIP] / [!NOTE] / [!WARNING]), tables, lists.
+   LIGHTWEIGHT ZERO-BUILD MARKDOWN ENGINE (WITH KATEX MATH & FIGURE SUPPORT)
+   Supports H2-H4 + TOC extraction, KaTeX inline/display LaTeX math,
+   standalone image figures, syntax-highlighted code blocks with copy buttons,
+   callouts (> [!TIP] / [!NOTE] / [!WARNING]), tables, and nested lists.
    ========================================================================== */
 
 window.ZBlog = window.ZBlog || {};
@@ -53,26 +54,70 @@ window.ZBlog = window.ZBlog || {};
     return code;
   }
 
-  function formatInline(text) {
-    var s = escapeHtml(text);
+  function renderMath(rawTex, displayMode) {
+    var tex = String(rawTex || "").trim();
+    if (window.katex && typeof window.katex.renderToString === "function") {
+      try {
+        var rendered = window.katex.renderToString(tex, {
+          displayMode: !!displayMode,
+          throwOnError: false,
+          strict: false
+        });
+        return displayMode
+          ? '<div class="md-math-block">' + rendered + "</div>"
+          : '<span class="md-math-inline">' + rendered + "</span>";
+      } catch (e) {}
+    }
+    return displayMode
+      ? '<div class="md-math-block"><span class="md-math-fallback">' + escapeHtml(tex) + "</span></div>"
+      : '<span class="md-math-fallback">' + escapeHtml(tex) + "</span>";
+  }
 
-    // Inline code first (stash to avoid bold/italic clashes inside code)
-    var codeStash = [];
-    s = s.replace(/`([^`]+)`/g, function (_, c) {
-      var k = "@@IC" + codeStash.length + "@@";
-      codeStash.push("<code>" + c + "</code>");
+  function formatInline(text) {
+    var raw = String(text || "");
+    var stash = [];
+    function keep(html) {
+      var k = "@@INL" + stash.length + "@@";
+      stash.push(html);
       return k;
+    }
+
+    // 1. Stash inline code first (raw text, never touched by math/bold/link rules)
+    raw = raw.replace(/`([^`]+)`/g, function (_, c) {
+      return keep("<code>" + escapeHtml(c) + "</code>");
     });
 
-    // Links [text](url)
-    s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
-    // Bold
+    // 2. Stash inline display math $$...$$ if present inline
+    raw = raw.replace(/\$\$(.+?)\$\$/g, function (_, tex) {
+      return keep(renderMath(tex, true));
+    });
+
+    // 3. Stash inline LaTeX math $...$ (Pandoc-style, lookbehind-free for full Safari/mobile support)
+    raw = raw.replace(/(^|[^\\$])\$([^$\n]+?)\$(?!\$)/g, function (full, pre, tex) {
+      if (!tex || /^\s/.test(tex) || /\s$/.test(tex)) return full;
+      return pre + keep(renderMath(tex, false));
+    });
+
+    // 4. Stash Markdown links [text](url)
+    raw = raw.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, function (_, label, url) {
+      return keep('<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(label) + "</a>");
+    });
+
+    // 5. Stash bare HTTPS/HTTP URLs
+    raw = raw.replace(/(https?:\/\/[^\s<>"']+)/g, function (url) {
+      var clean = url.replace(/[.,;!?)]+$/, "");
+      var tail = url.slice(clean.length);
+      return keep('<a href="' + escapeHtml(clean) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(clean) + "</a>") + tail;
+    });
+
+    // 6. Escape remaining prose and apply bold/italic formatting
+    var s = escapeHtml(raw);
     s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-    // Italic
     s = s.replace(/\*([^*]+)\*/g, "<em>$1</em>");
 
-    s = s.replace(/@@IC(\d+)@@/g, function (_, i) {
-      return codeStash[Number(i)] || "";
+    // 7. Restore stashed inline HTML
+    s = s.replace(/@@INL(\d+)@@/g, function (_, i) {
+      return stash[Number(i)] || "";
     });
     return s;
   }
@@ -334,20 +379,70 @@ window.ZBlog = window.ZBlog || {};
         continue;
       }
 
-      // Headings ## or ###
-      var headingMatch = trimmed.match(/^(#{2,3})\s+(.+)$/);
+      // Standalone Image Figure: ![caption](path)
+      var imgMatch = trimmed.match(/^!\[([^\]]*)\]\(([^)\s]+)\)$/);
+      if (imgMatch) {
+        var alt = imgMatch[1].trim();
+        var src = imgMatch[2].trim();
+        html.push(
+          '<figure class="md-diagram-figure md-image-figure">' +
+            '<div class="md-image-frame">' +
+              '<img src="' + escapeHtml(src) + '" alt="' + escapeHtml(alt) + '" loading="lazy" decoding="async">' +
+            "</div>" +
+            (alt ? '<figcaption class="md-diagram-caption">' + escapeHtml(alt) + "</figcaption>" : "") +
+          "</figure>"
+        );
+        i++;
+        continue;
+      }
+
+      // Display Math Block: $$ ... $$ (single-line or multi-line)
+      if (trimmed.startsWith("$$")) {
+        var singleMath = trimmed.match(/^\$\$(.+)\$\$$/);
+        if (singleMath) {
+          html.push(renderMath(singleMath[1], true));
+          i++;
+          continue;
+        }
+        var mathLines = [];
+        var afterOpen = trimmed.slice(2).trim();
+        if (afterOpen) mathLines.push(afterOpen);
+        i++;
+        while (i < lines.length && !lines[i].trim().endsWith("$$")) {
+          mathLines.push(lines[i]);
+          i++;
+        }
+        if (i < lines.length) {
+          var beforeClose = lines[i].trim().slice(0, -2).trim();
+          if (beforeClose) mathLines.push(beforeClose);
+          i++;
+        }
+        html.push(renderMath(mathLines.join("\n"), true));
+        continue;
+      }
+
+      // Headings ##, ###, or ####
+      var headingMatch = trimmed.match(/^(#{2,4})\s+(.+)$/);
       if (headingMatch) {
         var level = headingMatch[1].length;
         var rawHeading = headingMatch[2].trim();
         headingCounter++;
         var id = "sec-" + headingCounter;
-        toc.push({ id: id, text: rawHeading.replace(/[*`]/g, ""), level: level });
+        if (level <= 3) {
+          toc.push({ id: id, text: rawHeading.replace(/[*`$]/g, ""), level: level });
+        }
         html.push("<h" + level + ' id="' + id + '">' + formatInline(rawHeading) + "</h" + level + ">");
         i++;
         continue;
       }
 
-      // Callout or Blockquote
+      // Skip redundant top-level # H1 if present in body
+      if (/^#\s+/.test(trimmed)) {
+        i++;
+        continue;
+      }
+
+      // Callout or Blockquote (preserves multi-line breaks & embedded $$ math)
       if (trimmed.startsWith(">")) {
         var bqLines = [];
         while (i < lines.length && lines[i].trim().startsWith(">")) {
@@ -365,11 +460,34 @@ window.ZBlog = window.ZBlog || {};
           html.push(
             '<div class="md-callout ' + cls + '">' +
               '<div class="md-callout-title">' + (labelMap[kind] || kind.toUpperCase()) + "</div>" +
-              "<p>" + formatInline(bodyLines.join(" ")) + "</p>" +
+              "<p>" + bodyLines.map(formatInline).join("<br>") + "</p>" +
             "</div>"
           );
         } else {
-          html.push("<blockquote><p>" + formatInline(bqLines.join(" ")) + "</p></blockquote>");
+          var bqParts = [];
+          var buf = [];
+          bqLines.forEach(function (bl) {
+            var bt = bl.trim();
+            var mLine = bt.match(/^\$\$(.+)\$\$$/);
+            if (mLine) {
+              if (buf.length) {
+                bqParts.push("<p>" + buf.map(formatInline).join("<br>") + "</p>");
+                buf = [];
+              }
+              bqParts.push(renderMath(mLine[1], true));
+            } else if (bt === "") {
+              if (buf.length) {
+                bqParts.push("<p>" + buf.map(formatInline).join("<br>") + "</p>");
+                buf = [];
+              }
+            } else {
+              buf.push(bt);
+            }
+          });
+          if (buf.length) {
+            bqParts.push("<p>" + buf.map(formatInline).join("<br>") + "</p>");
+          }
+          html.push("<blockquote>" + bqParts.join("") + "</blockquote>");
         }
         continue;
       }
@@ -392,32 +510,70 @@ window.ZBlog = window.ZBlog || {};
         continue;
       }
 
-      // Unordered List (including task checkboxes)
-      if (/^[-*]\s+/.test(trimmed)) {
-        var ulItems = [];
-        while (i < lines.length && /^[-*]\s+/.test(lines[i].trim())) {
-          var item = lines[i].trim().replace(/^[-*]\s+/, "");
-          if (/^\[x\]\s+/i.test(item)) {
-            item = "✅ " + item.replace(/^\[x\]\s+/i, "");
-          } else if (/^\[\s\]\s+/.test(item)) {
-            item = "⬜ " + item.replace(/^\[\s\]\s+/, "");
-          }
-          ulItems.push("<li>" + formatInline(item) + "</li>");
-          i++;
-        }
-        html.push("<ul>" + ulItems.join("") + "</ul>");
-        continue;
-      }
+      // Lists (Unordered & Ordered, with 1-level nested sub-list support!)
+      if (/^[-*]\s+/.test(trimmed) || /^\d+\.\s+/.test(trimmed)) {
+        var isOrdered = /^\d+\.\s+/.test(trimmed);
+        var rootTag = isOrdered ? "ol" : "ul";
+        var baseIndent = line.match(/^\s*/)[0].length;
+        var listItems = [];
 
-      // Ordered List
-      if (/^\d+\.\s+/.test(trimmed)) {
-        var olItems = [];
-        while (i < lines.length && /^\d+\.\s+/.test(lines[i].trim())) {
-          var oItem = lines[i].trim().replace(/^\d+\.\s+/, "");
-          olItems.push("<li>" + formatInline(oItem) + "</li>");
+        while (i < lines.length) {
+          var curRaw = lines[i];
+          var curTrim = curRaw.trim();
+          var curIndent = curRaw.match(/^\s*/)[0].length;
+          var curIsUl = /^[-*]\s+/.test(curTrim);
+          var curIsOl = /^\d+\.\s+/.test(curTrim);
+          if (!curIsUl && !curIsOl) break;
+          if (curIndent === baseIndent && (isOrdered ? !curIsOl : !curIsUl)) break;
+
+          if (curIndent > baseIndent && listItems.length > 0) {
+            // Nested sub-list attached to previous parent item
+            var subOrdered = curIsOl;
+            var subTag = subOrdered ? "ol" : "ul";
+            var subHtml = [];
+            while (i < lines.length) {
+              var sRaw = lines[i];
+              var sTrim = sRaw.trim();
+              var sIndent = sRaw.match(/^\s*/)[0].length;
+              var sMatch = subOrdered ? /^\d+\.\s+/.test(sTrim) : /^[-*]\s+/.test(sTrim);
+              if (sIndent <= baseIndent || !sMatch) break;
+              var sText = sTrim.replace(subOrdered ? /^\d+\.\s+/ : /^[-*]\s+/, "");
+              subHtml.push("<li>" + formatInline(sText) + "</li>");
+              i++;
+            }
+            listItems[listItems.length - 1] += "<" + subTag + ">" + subHtml.join("") + "</" + subTag + ">";
+            continue;
+          }
+
+          var itemText = curTrim.replace(isOrdered ? /^\d+\.\s+/ : /^[-*]\s+/, "");
+          if (!isOrdered) {
+            if (/^\[x\]\s+/i.test(itemText)) {
+              itemText = "✅ " + itemText.replace(/^\[x\]\s+/i, "");
+            } else if (/^\[\s\]\s+/.test(itemText)) {
+              itemText = "⬜ " + itemText.replace(/^\[\s\]\s+/, "");
+            }
+          }
           i++;
+          // Attach indented continuation lines (like standalone $$ math or wrapped notes inside a list item)
+          var contParts = [formatInline(itemText)];
+          while (i < lines.length) {
+            var nextRaw = lines[i];
+            var nextTrim = nextRaw.trim();
+            var nextIndent = nextRaw.match(/^\s*/)[0].length;
+            if (!nextTrim || nextIndent <= baseIndent) break;
+            if (/^[-*]\s+/.test(nextTrim) || /^\d+\.\s+/.test(nextTrim)) break;
+            var contMath = nextTrim.match(/^\$\$(.+)\$\$$/);
+            if (contMath) {
+              contParts.push(renderMath(contMath[1], true));
+            } else {
+              contParts.push("<br>" + formatInline(nextTrim));
+            }
+            i++;
+          }
+          listItems.push(contParts.join(""));
         }
-        html.push("<ol>" + olItems.join("") + "</ol>");
+
+        html.push("<" + rootTag + ">" + listItems.map(function (li) { return "<li>" + li + "</li>"; }).join("") + "</" + rootTag + ">");
         continue;
       }
 
@@ -435,8 +591,11 @@ window.ZBlog = window.ZBlog || {};
         lines[i].trim() !== "" &&
         !lines[i].trim().startsWith("#") &&
         !lines[i].trim().startsWith("```") &&
+        !lines[i].trim().startsWith("$$") &&
         !lines[i].trim().startsWith(":::diagram") &&
+        !/^!\[[^\]]*\]\([^)\s]+\)$/.test(lines[i].trim()) &&
         !lines[i].trim().startsWith(">") &&
+        !/^---+$/.test(lines[i].trim()) &&
         !/^[-*]\s+/.test(lines[i].trim()) &&
         !/^\d+\.\s+/.test(lines[i].trim())
       ) {

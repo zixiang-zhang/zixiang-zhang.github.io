@@ -55,6 +55,7 @@
 
 /* Editorial Paper Daylight Theme */
 html[data-theme="light"] {
+  --sky-t: 0;
   --bg-base: #f5f6fa;
   --bg-elevated: #ffffff;
   --bg-card: rgba(255, 255, 255, 0.84);
@@ -5308,6 +5309,48 @@ html[data-theme="light"] .bot-shades {
   scroll-margin-top: 24px;
 }
 
+.reader-prose h4 {
+  margin: 20px 0 8px;
+  font-size: 1.05em;
+  font-weight: 700;
+  color: var(--accent-violet);
+  scroll-margin-top: 24px;
+}
+
+.reader-prose ul ul,
+.reader-prose ul ol,
+.reader-prose ol ul,
+.reader-prose ol ol {
+  margin: 6px 0 4px;
+}
+
+/* Academic Math Blocks & Inline LaTeX (KaTeX + Graceful Fallback) */
+.md-math-block {
+  margin: 18px 0;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  overflow-x: auto;
+  text-align: center;
+}
+
+.reader-prose blockquote .md-math-block {
+  margin: 10px 0;
+  padding: 10px 14px;
+  background: rgba(56, 189, 248, 0.06);
+}
+
+.md-math-block .katex-display {
+  margin: 0;
+}
+
+.md-math-fallback {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  color: var(--accent-cyan);
+}
+
 .reader-prose p { margin: 0 0 16px; }
 .reader-prose ul, .reader-prose ol { margin: 0 0 18px; padding-left: 24px; }
 .reader-prose li { margin-bottom: 8px; }
@@ -5507,6 +5550,32 @@ html[data-theme="light"] .bot-shades {
   width: 100%;
   height: auto;
   font-family: var(--font-sans);
+}
+
+.diagram-lightbox-body img {
+  display: block;
+  max-width: 100%;
+  max-height: 76vh;
+  margin: 0 auto;
+  border-radius: 12px;
+  background: #ffffff;
+  padding: 8px;
+}
+
+.md-image-frame {
+  display: flex;
+  justify-content: center;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 6px 24px -10px rgba(0, 0, 0, 0.35);
+}
+
+.md-image-frame img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
 }
 
 .md-diagram-canvas {
@@ -5900,30 +5969,70 @@ html[data-theme="light"] .bot-shades {
   }
 }
 
-/* ===== 嫦娥奔月动态层（预览，未上线）=====
-   背景画布 #bg-constellation 是 fixed，弯月在 JS 里画于
+/* ===== 嫦娥奔月夜空动态层 =====
+   背景画布 #bg-constellation 是 fixed，弯月中心在 JS 中位于
    mx = width - max(72, width*0.095), my = max(106, height*0.145)。
-   嫦娥同样 fixed、用同一套公式对位，手伸向那轮弯月，滚动时与月亮同在。 */
-.change-sky{
-  position:fixed;z-index:-2;pointer-events:none;
-  width:clamp(300px,34vw,520px);
-  right:calc(max(72px,9.5vw) + 82px);
-  top:calc(max(106px,14.5vh) + 38px);
-  opacity:var(--sky-t);
-  transition:opacity .3s linear;will-change:transform,opacity;
+   嫦娥使用同源公式对位，指尖轻触弯月左下弧光；白天模式自动暂停动画零耗电。 */
+.change-sky {
+  position: fixed;
+  z-index: -2;
+  pointer-events: none;
+  width: clamp(260px, 28vw, 440px);
+  right: calc(max(72px, 9.5vw) + 28px);
+  top: calc(max(106px, 14.5vh) + 4px);
+  opacity: calc(var(--sky-t) * 0.92);
+  will-change: opacity;
 }
-.change-img{display:block;width:100%;height:auto;
-  animation:changeFly 16s ease-in-out infinite alternate;will-change:transform}
-@keyframes changeFly{
-  0%{transform:translate(-5px,4px) rotate(-.25deg)}
-  50%{transform:translate(0,0) rotate(0deg)}
-  100%{transform:translate(6px,-4px) rotate(.3deg)}}
-.change-spark{position:absolute;border-radius:50%;pointer-events:none;
-  background:radial-gradient(circle,#fff7d6 0%,rgba(220,203,160,.85) 40%,rgba(220,203,160,0) 72%);
-  animation:changeSpark var(--d,4s) ease-in-out infinite;opacity:0}
-@keyframes changeSpark{
-  0%{transform:translate(0,0) scale(.5);opacity:0}
-  30%{opacity:.95}
-  100%{transform:translate(var(--dx,-34px),var(--dy,20px)) scale(1.15);opacity:0}}
-@media(max-width:760px){.change-sky{width:64vw;right:calc(max(72px,9.5vw) + 8px)}}
-@media(prefers-reduced-motion:reduce){.change-img,.change-spark{animation:none}}
+
+.change-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  animation: changeFly 16s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+/* 白天模式或打开全屏模态弹窗时自动暂停动画，避免隐形合成层空耗 GPU */
+html[data-theme="light"] .change-img,
+html[data-theme="light"] .change-spark,
+body.modal-open .change-img,
+body.modal-open .change-spark {
+  animation-play-state: paused;
+}
+
+@keyframes changeFly {
+  0% { transform: translate(-5px, 4px) rotate(-0.25deg); }
+  50% { transform: translate(0, 0) rotate(0deg); }
+  100% { transform: translate(6px, -4px) rotate(0.3deg); }
+}
+
+.change-spark {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, #fff7d6 0%, rgba(220, 203, 160, 0.85) 40%, rgba(220, 203, 160, 0) 72%);
+  animation: changeSpark var(--d, 4s) ease-in-out infinite;
+  opacity: 0;
+}
+
+@keyframes changeSpark {
+  0% { transform: translate(0, 0) scale(0.5); opacity: 0; }
+  30% { opacity: 0.92; }
+  100% { transform: translate(var(--dx, -34px), var(--dy, 20px)) scale(1.15); opacity: 0; }
+}
+
+@media (max-width: 760px) {
+  .change-sky {
+    width: clamp(190px, 52vw, 270px);
+    right: calc(max(72px, 9.5vw) - 8px);
+    top: calc(max(106px, 14.5vh) + 12px);
+    opacity: calc(var(--sky-t) * 0.48);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .change-img,
+  .change-spark {
+    animation: none;
+  }
+}

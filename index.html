@@ -20,15 +20,20 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Serif+SC:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 
-  <link rel="stylesheet" href="css/style.css?v=20261212g">
+  <!-- KaTeX Academic Math Typesetting (graceful fallback offline) -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
 
-  <!-- Prevent theme flash on load -->
+  <link rel="stylesheet" href="css/style.css?v=20261212h">
+
+  <!-- Prevent theme & Chang'e night-layer flash on load -->
   <script>
     (function () {
       try {
         var saved = localStorage.getItem('zblog-theme');
         if (saved === 'light' || saved === 'dark') {
           document.documentElement.setAttribute('data-theme', saved);
+          document.documentElement.style.setProperty('--sky-t', saved === 'light' ? '0' : '1');
         }
       } catch (e) {}
     })();
@@ -39,7 +44,7 @@
   <canvas id="bg-constellation" aria-hidden="true"></canvas>
   <!-- 嫦娥奔月动态层：fixed 于弯月左下方，随背景同在 -->
   <div class="change-sky" id="change-sky" aria-hidden="true">
-    <img class="change-img" id="change-img" alt="">
+    <img class="change-img" id="change-img" src="assets/change-moon.webp" decoding="async" alt="">
   </div>
   <div class="ambient-mesh" aria-hidden="true">
     <div class="mesh-orb orb-1"></div>
@@ -315,7 +320,7 @@
 
           <div class="hero-metrics reveal-up" style="--delay: 0.36s">
             <div class="metric-item">
-              <span class="metric-num" data-count="6" id="metric-post-count">6</span>
+              <span class="metric-num" data-count="7" id="metric-post-count">7</span>
               <span class="metric-label">篇精选文章</span>
             </div>
             <div class="metric-sep" aria-hidden="true"></div>
@@ -1518,13 +1523,13 @@ def message_passing(node_feats, adj):
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
   <!-- Modular Zero-Build Scripts (works seamlessly on GitHub Pages AND file://) -->
-  <script defer src="js/posts-data.js?v=20261211m"></script>
-  <script defer src="js/markdown.js?v=20261211k"></script>
+  <script defer src="js/posts-data.js?v=20261212h"></script>
+  <script defer src="js/markdown.js?v=20261212h"></script>
   <script defer src="js/audio.js?v=20261212e"></script>
   <script defer src="js/graph-canvas.js?v=20261212b"></script>
   <script defer src="js/gnn-encoder.js?v=20261212a"></script>
   <script defer src="js/ai-assistant.js?v=20261211j"></script>
-  <script defer src="js/main.js?v=20261212e"></script>
-  <script defer src="js/change-sky.js?v=20261212a"></script>
+  <script defer src="js/main.js?v=20261212h"></script>
+  <script defer src="js/change-sky.js?v=20261212h"></script>
 </body>
 </html>

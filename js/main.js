@@ -1968,11 +1968,16 @@
   function openDiagramLightbox(figureEl) {
     if (!diagramLightbox || !diagramLightboxBody) return;
     var svg = figureEl.querySelector("svg");
+    var img = figureEl.querySelector("img");
     var cap = figureEl.querySelector("figcaption");
-    if (!svg) return;
-    diagramLightboxBody.innerHTML = svg.outerHTML;
+    if (!svg && !img) return;
+    if (svg) {
+      diagramLightboxBody.innerHTML = svg.outerHTML;
+    } else {
+      diagramLightboxBody.innerHTML = '<img src="' + escapeText(img.getAttribute("src") || "") + '" alt="' + escapeText(img.getAttribute("alt") || "") + '">';
+    }
     if (diagramLightboxCaption) {
-      diagramLightboxCaption.textContent = cap ? cap.textContent : "架构图放大预览";
+      diagramLightboxCaption.textContent = cap ? cap.textContent : "插图放大预览";
     }
     diagramLightbox.hidden = false;
     if (Z.audio) Z.audio.playTick();
