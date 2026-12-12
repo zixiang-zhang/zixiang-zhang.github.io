@@ -5899,3 +5899,35 @@ html[data-theme="light"] .bot-shades {
     scroll-behavior: auto !important;
   }
 }
+
+/* ===== 嫦娥奔月动态层（预览，未上线）=====
+   背景画布 #bg-constellation 是 fixed，弯月在 JS 里画于
+   mx = width - max(72, width*0.095), my = max(106, height*0.145)。
+   嫦娥同样 fixed、用同一套公式对位，手伸向那轮弯月，滚动时与月亮同在。 */
+.change-sky{
+  position:fixed;z-index:-2;pointer-events:none;
+  width:clamp(300px,34vw,520px);
+  right:calc(max(72px,9.5vw) + 82px);
+  top:calc(max(106px,14.5vh) + 38px);
+  opacity:var(--sky-t);
+  transition:opacity .3s linear;will-change:transform,opacity;
+}
+.change-glow{position:absolute;inset:4% 2%;border-radius:50%;
+  background:radial-gradient(ellipse at 64% 40%,rgba(220,203,160,.18),rgba(220,203,160,0) 62%);
+  animation:changeGlow 7s ease-in-out infinite alternate}
+@keyframes changeGlow{from{opacity:.45;transform:scale(.97)}to{opacity:1;transform:scale(1.04)}}
+.change-img{display:block;width:100%;height:auto;
+  animation:changeFly 16s ease-in-out infinite alternate;will-change:transform}
+@keyframes changeFly{
+  0%{transform:translate(-5px,4px) rotate(-.25deg)}
+  50%{transform:translate(0,0) rotate(0deg)}
+  100%{transform:translate(6px,-4px) rotate(.3deg)}}
+.change-spark{position:absolute;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,#fff7d6 0%,rgba(220,203,160,.85) 40%,rgba(220,203,160,0) 72%);
+  animation:changeSpark var(--d,4s) ease-in-out infinite;opacity:0}
+@keyframes changeSpark{
+  0%{transform:translate(0,0) scale(.5);opacity:0}
+  30%{opacity:.95}
+  100%{transform:translate(var(--dx,-34px),var(--dy,20px)) scale(1.15);opacity:0}}
+@media(max-width:760px){.change-sky{width:64vw;right:calc(max(72px,9.5vw) + 8px)}}
+@media(prefers-reduced-motion:reduce){.change-img,.change-glow,.change-spark{animation:none}}
