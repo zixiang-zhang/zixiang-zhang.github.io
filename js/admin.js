@@ -408,9 +408,9 @@
           showFeedback(msg, dbOk ? "success" : "error");
           toast(msg);
           closeComposer();
-          if (window.ZBlog._openPost) {
-            setTimeout(function () { window.ZBlog._openPost(outcome.result.post.slug); }, 250);
-          }
+          // Stay on the article list; the author opens the post themselves.
+          var articles = document.getElementById("articles");
+          if (articles) articles.scrollIntoView({ behavior: "smooth" });
         });
       })
       .catch(function (err) {
