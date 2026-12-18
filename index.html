@@ -25,7 +25,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
 
   <link rel="stylesheet" href="css/style.css?v=20261212j">
-  <link rel="stylesheet" href="css/admin.css?v=20261218a">
+  <link rel="stylesheet" href="css/admin.css?v=20261218b">
 
   <!-- Prevent theme & Chang'e night-layer flash on load -->
   <script>
@@ -1594,6 +1594,7 @@ def message_passing(node_feats, adj):
     <div class="admin-dialog wide">
       <h3>🗂 管理文章</h3>
       <p class="admin-sub">文章保存在 GitHub 仓库的 <code>js/posts-data.js</code> 里，每次修改或删除都是一次 Git 提交，历史版本随时可恢复。</p>
+      <div class="admin-feedback" id="admin-feedback" role="status" aria-live="polite" hidden></div>
       <div class="admin-post-list" id="admin-post-list"></div>
       <div class="admin-actions" style="margin-top:16px">
         <button class="btn-ghost compact" id="admin-manager-close" type="button">关闭</button>
@@ -1625,7 +1626,7 @@ def message_passing(node_feats, adj):
   <script defer src="js/ai-assistant.js?v=20261211j"></script>
   <script defer src="js/stardust-clock.js?v=20261212j"></script>
   <script defer src="js/main.js?v=20261218a"></script>
-  <script defer src="js/admin.js?v=20261218a"></script>
+  <script defer src="js/admin.js?v=20261218b"></script>
   <script defer src="js/change-sky.js?v=20261212h"></script>
 </body>
 </html>

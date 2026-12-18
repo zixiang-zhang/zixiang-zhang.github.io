@@ -94,6 +94,20 @@
   font-size: 0.86rem;
 }
 .admin-error[hidden] { display: none; }
+.admin-feedback {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border-glow);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+.admin-feedback[hidden] { display: none; }
+.admin-feedback.is-success { border-color: var(--accent-emerald); }
+.admin-feedback.is-error { border-color: var(--accent-rose); }
+.admin-feedback.is-busy { border-color: var(--accent-cyan); }
 .admin-steps {
   margin: 0 0 16px;
   padding-left: 20px;

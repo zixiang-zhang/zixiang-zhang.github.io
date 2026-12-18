@@ -58,6 +58,21 @@
       btn.classList.toggle("admin-busy", busy);
       if (label && id === "composer-publish-btn") btn.textContent = label;
     });
+    document.querySelectorAll("#admin-post-list button").forEach(function (btn) {
+      btn.disabled = busy;
+      btn.classList.toggle("admin-busy", busy);
+    });
+  }
+
+  /* Persistent status inside the manager dialog. A toast alone is easy to
+     miss (it fades in under 3s), so delete/publish results stay visible
+     here until the next action. */
+  function showFeedback(message, kind) {
+    var box = $("admin-feedback");
+    if (!box) return;
+    box.textContent = message;
+    box.className = "admin-feedback" + (kind ? " is-" + kind : "");
+    box.hidden = false;
   }
 
   /* ---------------- token storage ---------------- */
@@ -372,21 +387,53 @@
 
   function deletePost(slug, title) {
     if (!state.token) { openLogin(); return; }
+    if (state.busy) return;
     if (!window.confirm("确定删除《" + title + "》吗？\n\n删除会提交到 GitHub，之后仍可从仓库历史里恢复。")) return;
     setBusy(true);
+    showFeedback("⏳ 正在删除《" + title + "》，提交到 GitHub 中…", "busy");
     mutatePosts(function (posts) {
       var idx = posts.findIndex(function (p) { return p.slug === slug; });
-      if (idx === -1) throw new Error("仓库里找不到这篇文章，可能已被删除。");
+      if (idx === -1) {
+        var gone = new Error("仓库里找不到这篇文章，可能已被删除。");
+        gone.code = "already_deleted";
+        throw gone;
+      }
       posts.splice(idx, 1);
     }, "post: delete article from blog admin")
       .then(function (outcome) {
         syncLocalPosts(outcome.posts);
-        toast("文章已删除，博客约 1 分钟内更新 🗑️");
         closeComposer();
         renderManagerList();
+        showFeedback(
+          "✅ 已删除《" + title + "》。当前共 " + outcome.posts.length +
+          " 篇，卡片已从本页移除；线上页面约 1 分钟后更新，刷新后也不会再出现。",
+          "success"
+        );
+        toast("✅ 已删除《" + title + "》，当前共 " + outcome.posts.length + " 篇 🗑️");
       })
       .catch(function (err) {
-        window.alert("删除失败：" + err.message);
+        if (err.code !== "already_deleted") {
+          showFeedback("❌ 删除失败：" + err.message, "error");
+          window.alert("删除失败：" + err.message);
+          return;
+        }
+        /* The page was showing a stale cached copy: the article is already
+           gone from the repo. Sync the local list to the repo truth so the
+           card disappears now instead of reporting a failure. */
+        return fetchPostsFile().then(function (file) {
+          syncLocalPosts(file.posts);
+          closeComposer();
+          renderManagerList();
+          showFeedback(
+            "✅ 《" + title + "》在仓库里已经删除了，刚才看到的是刷新前的旧缓存。" +
+            "已同步最新列表，当前共 " + file.posts.length + " 篇，不用再删。",
+            "success"
+          );
+          toast("✅ 这篇已经删过了，已同步最新列表（共 " + file.posts.length + " 篇）");
+        }).catch(function () {
+          showFeedback("❌ 删除失败：" + err.message + "请稍后刷新页面再看。", "error");
+          window.alert("删除失败：" + err.message);
+        });
       })
       .finally(function () { setBusy(false); });
   }
@@ -491,6 +538,26 @@
     });
   }
 
+  /* Opening the manager re-reads the repo, so a stale cached page (e.g.
+     right after a delete, before GitHub Pages redeploys) is corrected
+     immediately instead of showing articles that are already gone. */
+  function openManager() {
+    renderManagerList();
+    $("admin-manager-overlay").hidden = false;
+    document.body.classList.add("modal-open");
+    if (!state.token) return;
+    showFeedback("⏳ 正在从 GitHub 同步最新文章列表…", "busy");
+    fetchPostsFile()
+      .then(function (file) {
+        syncLocalPosts(file.posts);
+        renderManagerList();
+        showFeedback("✅ 已同步 GitHub 仓库，当前共 " + file.posts.length + " 篇。", "success");
+      })
+      .catch(function (err) {
+        showFeedback("⚠️ 同步失败（" + err.message + "），下面显示的是本页缓存的列表。", "error");
+      });
+  }
+
   /* ---------------- login UI ---------------- */
 
   function showAdminBar() {
@@ -509,9 +576,7 @@
 
   function openLogin() {
     if (state.token) {
-      renderManagerList();
-      $("admin-manager-overlay").hidden = false;
-      document.body.classList.add("modal-open");
+      openManager();
       return;
     }
     $("admin-login-error").hidden = true;
@@ -607,11 +672,7 @@
     });
 
     $("admin-new-btn").addEventListener("click", function () { openComposer(null); });
-    $("admin-manage-btn").addEventListener("click", function () {
-      renderManagerList();
-      $("admin-manager-overlay").hidden = false;
-      document.body.classList.add("modal-open");
-    });
+    $("admin-manage-btn").addEventListener("click", openManager);
     $("admin-manager-close").addEventListener("click", function () {
       $("admin-manager-overlay").hidden = true;
       document.body.classList.remove("modal-open");
