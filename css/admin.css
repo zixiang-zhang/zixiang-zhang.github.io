@@ -1,0 +1,150 @@
+/* Author admin: GitHub-token login + article CRUD.
+   The token never ships in code; it is entered by the author and only
+   sent to api.github.com. Visitors without a write token cannot save. */
+
+.article-head-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.admin-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 0 0 18px;
+  padding: 12px 16px;
+  border: 1px solid var(--border-glow);
+  border-radius: var(--radius-md);
+  background: var(--bg-card);
+  backdrop-filter: blur(12px);
+}
+.admin-bar[hidden] { display: none; }
+.admin-bar .admin-status {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--accent-emerald);
+  margin-right: auto;
+}
+
+.admin-dialog {
+  position: relative;
+  z-index: 1;
+  width: min(560px, calc(100% - 28px));
+  max-height: min(88vh, 760px);
+  overflow-y: auto;
+  border-radius: 24px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 36px 90px rgba(0, 0, 0, 0.68);
+  padding: 22px;
+  animation: modalRise 0.28s var(--ease-spring);
+}
+.admin-dialog.wide { width: min(760px, calc(100% - 28px)); }
+.admin-dialog h3 { margin: 0 0 6px; font-size: 1.08rem; }
+.admin-dialog .admin-sub {
+  margin: 0 0 16px;
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+  line-height: 1.65;
+}
+.admin-dialog .admin-sub a { color: var(--accent-cyan); text-decoration: underline; }
+.admin-field { display: block; margin: 0 0 12px; }
+.admin-field span {
+  display: block;
+  margin: 0 0 6px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+.admin-field input[type="password"],
+.admin-field input[type="text"] {
+  width: 100%;
+  padding: 10px 13px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  outline: none;
+}
+.admin-field input:focus { border-color: var(--accent-cyan); }
+.admin-check {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 0.83rem;
+  color: var(--text-secondary);
+  margin: 4px 0 16px;
+  cursor: pointer;
+}
+.admin-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.admin-error {
+  margin: 0 0 14px;
+  padding: 10px 13px;
+  border-radius: 10px;
+  border: 1px solid var(--accent-rose);
+  color: var(--accent-rose);
+  font-size: 0.86rem;
+}
+.admin-error[hidden] { display: none; }
+.admin-steps {
+  margin: 0 0 16px;
+  padding-left: 20px;
+  color: var(--text-secondary);
+  font-size: 0.86rem;
+  line-height: 1.75;
+}
+.admin-steps code {
+  font-size: 0.8rem;
+  color: var(--accent-cyan);
+}
+
+.admin-post-list { display: flex; flex-direction: column; gap: 10px; }
+.admin-post-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+}
+.admin-post-row .admin-post-main { flex: 1; min-width: 0; }
+.admin-post-row .admin-post-title {
+  font-weight: 600;
+  font-size: 0.92rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.admin-post-row .admin-post-meta {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+.admin-danger {
+  border-color: var(--accent-rose) !important;
+  color: var(--accent-rose) !important;
+}
+.admin-danger:hover { background: rgba(251, 113, 133, 0.12) !important; }
+
+.composer-meta-inputs.admin-meta {
+  grid-template-columns: 2fr 1fr 1fr;
+}
+.composer-meta-inputs .comp-wide { grid-column: 1 / -1; }
+#composer-publish-btn[hidden],
+#composer-delete-btn[hidden],
+#composer-import-label[hidden] { display: none; }
+.admin-busy { opacity: 0.55; pointer-events: none; }
+
+@media (max-width: 720px) {
+  .composer-meta-inputs.admin-meta { grid-template-columns: 1fr; }
+  .admin-post-row { flex-wrap: wrap; }
+}

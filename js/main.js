@@ -2303,6 +2303,15 @@
     }
 
     window.ZBlog._openComposer = openComposer;
+    window.ZBlog._openPost = openArticleReader;
+    window.ZBlog._toast = showToast;
+    window.ZBlog._refreshArticles = function () {
+      renderCategoryPills();
+      renderDatePills();
+      renderArticles();
+      var heroCount = document.getElementById("metric-post-count");
+      if (heroCount) heroCount.textContent = String(POSTS.length);
+    };
   }
 
   /* ========================================================================

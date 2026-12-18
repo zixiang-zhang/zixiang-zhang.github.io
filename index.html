@@ -25,6 +25,7 @@
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
 
   <link rel="stylesheet" href="css/style.css?v=20261212j">
+  <link rel="stylesheet" href="css/admin.css?v=20261218a">
 
   <!-- Prevent theme & Chang'e night-layer flash on load -->
   <script>
@@ -320,7 +321,7 @@
 
           <div class="hero-metrics reveal-up" style="--delay: 0.36s">
             <div class="metric-item">
-              <span class="metric-num" data-count="7" id="metric-post-count">7</span>
+              <span class="metric-num" data-count="8" id="metric-post-count">8</span>
               <span class="metric-label">篇精选文章</span>
             </div>
             <div class="metric-sep" aria-hidden="true"></div>
@@ -873,10 +874,25 @@
             <h2 class="section-title">文章与深度笔记</h2>
             <p class="section-subtitle">从建站底层原理到 GNN、AI Agent 与论文阅读方法论，点击任意卡片进入沉浸式阅读器。</p>
           </div>
-          <button class="btn-glass compact magnetic" id="open-composer-btn" type="button" data-cursor="WRITE">
-            <span>✍️ Markdown 写作工坊</span>
-          </button>
+          <div class="article-head-actions">
+            <button class="btn-glass compact magnetic" id="open-composer-btn" type="button" data-cursor="WRITE">
+              <span>✍️ Markdown 写作工坊</span>
+            </button>
+            <button class="btn-glass compact magnetic" id="admin-login-btn" type="button" data-cursor="ADMIN">
+              <span>🔐 作者登录</span>
+            </button>
+          </div>
         </div>
+      </div>
+
+      <!-- Author admin bar (only visible after GitHub author login) -->
+      <div class="admin-bar" id="admin-bar" hidden>
+        <span class="admin-status" id="admin-status">● 作者已登录</span>
+        <button class="btn-primary compact" id="admin-new-btn" type="button">＋ 新建文章</button>
+        <button class="btn-glass compact" id="admin-upload-btn" type="button">⬆ 上传 Markdown</button>
+        <button class="btn-glass compact" id="admin-manage-btn" type="button">🗂 管理文章</button>
+        <button class="btn-ghost compact" id="admin-logout-btn" type="button">退出登录</button>
+        <input type="file" id="admin-upload-input" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden>
       </div>
 
       <!-- Filter, Sort, Date Archive & Smart Search Controls -->
@@ -1494,18 +1510,24 @@
     <div class="composer-dialog">
       <div class="composer-header">
         <div>
-          <h3>✍️ Markdown 写作与预览工坊</h3>
-          <p class="mono-muted">在这里试写新文章，实时预览排版，并一键导出可粘贴进 js/posts-data.js 的代码</p>
+          <h3 id="composer-mode-title">✍️ Markdown 写作与预览工坊</h3>
+          <p class="mono-muted">在这里试写新文章，实时预览排版；作者登录后可直接发布、修改和删除文章</p>
         </div>
         <div class="composer-head-actions">
-          <button class="btn-primary compact" id="composer-export-btn" type="button">📋 复制文章代码</button>
+          <span id="composer-import-label" hidden><button class="btn-glass compact" id="composer-import-btn" type="button">⬆ 导入 .md</button></span>
+          <button class="btn-glass compact admin-danger" id="composer-delete-btn" type="button" hidden>🗑 删除文章</button>
+          <button class="btn-primary compact" id="composer-publish-btn" type="button" hidden>发布文章</button>
+          <button class="btn-glass compact" id="composer-export-btn" type="button">📋 复制文章代码</button>
           <button class="reader-icon-btn" id="composer-close-btn" type="button" aria-label="关闭工坊">×</button>
         </div>
       </div>
-      <div class="composer-meta-inputs">
+      <div class="composer-meta-inputs admin-meta">
         <input type="text" id="comp-title" value="我的新思考：从图神经网络到 Agent 记忆" placeholder="文章标题">
         <input type="text" id="comp-category" value="论文笔记" placeholder="分类 (例如 AI Agent / 图神经网络)">
         <input type="text" id="comp-tags" value="GNN, Agent, 思考" placeholder="标签 (逗号分隔)">
+        <input type="text" id="comp-slug" placeholder="链接 slug (留空自动生成，如 graphclip-notes)">
+        <input type="date" id="comp-date" aria-label="发布日期">
+        <input type="text" id="comp-excerpt" placeholder="摘要 (留空自动从正文生成)">
       </div>
       <div class="composer-split">
         <textarea id="comp-markdown" spellcheck="false" aria-label="Markdown 源码">## 为什么写下这篇笔记？
@@ -1527,6 +1549,54 @@ def message_passing(node_feats, adj):
 - 支持代码块高亮与一键复制
 - 写完点击右上角「复制文章代码」，粘贴进 `js/posts-data.js` 推送 GitHub 即可上线！</textarea>
         <div class="composer-preview reader-prose" id="comp-preview"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== AUTHOR LOGIN MODAL ==================== -->
+  <div class="cmd-overlay" id="admin-login-overlay" role="dialog" aria-modal="true" aria-label="作者登录" hidden>
+    <div class="cmd-backdrop" id="admin-login-backdrop"></div>
+    <div class="admin-dialog">
+      <h3>🔐 作者登录</h3>
+      <p class="admin-sub" id="admin-oauth-note">点击下方按钮，跳转 GitHub 授权一次即可登录。只有博客作者的 GitHub 账号能进入后台，访客无法发布、修改或删除文章。</p>
+      <div class="admin-error" id="admin-login-error" hidden></div>
+      <label class="admin-check">
+        <input type="checkbox" id="admin-remember">
+        <span>在这台设备上记住登录（只建议在自己的电脑上勾选；不勾则关闭浏览器后自动退出）</span>
+      </label>
+      <div class="admin-actions">
+        <button class="btn-primary" id="admin-oauth-btn" type="button">用 GitHub 一键登录</button>
+        <button class="btn-ghost compact" id="admin-login-close" type="button">取消</button>
+      </div>
+      <details style="margin-top:18px">
+        <summary style="cursor:pointer;color:var(--text-secondary);font-size:0.88rem">一键登录连不上？用 Token 登录（备用）</summary>
+        <p class="admin-sub" style="margin-top:12px">
+          在 GitHub 创建一个只限本博客仓库的细粒度 Token：
+          <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">打开 Token 创建页</a>，
+          Repository access 只选 <code>zixiang-zhang.github.io</code>，
+          Permissions 里把 <code>Contents</code> 设为 <code>Read and write</code>，然后粘贴到下面。
+          Token 只保存在你的浏览器里，只会发送给 GitHub 官方 API。
+        </p>
+        <label class="admin-field">
+          <span>GitHub Token</span>
+          <input type="password" id="admin-token-input" placeholder="github_pat_…" autocomplete="off" spellcheck="false">
+        </label>
+        <div class="admin-actions">
+          <button class="btn-glass compact" id="admin-login-submit" type="button">用 Token 登录</button>
+        </div>
+      </details>
+    </div>
+  </div>
+
+  <!-- ==================== AUTHOR ARTICLE MANAGER MODAL ==================== -->
+  <div class="cmd-overlay" id="admin-manager-overlay" role="dialog" aria-modal="true" aria-label="管理文章" hidden>
+    <div class="cmd-backdrop" id="admin-manager-backdrop"></div>
+    <div class="admin-dialog wide">
+      <h3>🗂 管理文章</h3>
+      <p class="admin-sub">文章保存在 GitHub 仓库的 <code>js/posts-data.js</code> 里，每次修改或删除都是一次 Git 提交，历史版本随时可恢复。</p>
+      <div class="admin-post-list" id="admin-post-list"></div>
+      <div class="admin-actions" style="margin-top:16px">
+        <button class="btn-ghost compact" id="admin-manager-close" type="button">关闭</button>
       </div>
     </div>
   </div>
@@ -1554,7 +1624,8 @@ def message_passing(node_feats, adj):
   <script defer src="js/gnn-encoder.js?v=20261212a"></script>
   <script defer src="js/ai-assistant.js?v=20261211j"></script>
   <script defer src="js/stardust-clock.js?v=20261212j"></script>
-  <script defer src="js/main.js?v=20261212j"></script>
+  <script defer src="js/main.js?v=20261218a"></script>
+  <script defer src="js/admin.js?v=20261218a"></script>
   <script defer src="js/change-sky.js?v=20261212h"></script>
 </body>
 </html>
