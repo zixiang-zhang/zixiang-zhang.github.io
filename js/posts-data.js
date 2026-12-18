@@ -47,6 +47,22 @@ window.ZBlog.MOTTOS = [
 
 window.ZBlog.POSTS = [
   {
+    "id": "08",
+    "slug": "db-test-delete-me",
+    "title": "数据库测试（可删除）",
+    "date": "2026-12-18",
+    "publishedAt": "2026-12-18T09:46:42.556Z",
+    "category": "论文笔记",
+    "readTime": "1 分钟阅读",
+    "readMinutes": 1,
+    "tags": [],
+    "coverGradient": "linear-gradient(135deg, #38bdf8 0%, #6366f1 55%, #0f172a 100%)",
+    "coverMotif": "network",
+    "initialClaps": 0,
+    "excerpt": "测试数据库双写，刷新即时生效。",
+    "content": "测试数据库双写，刷新即时生效。"
+  },
+  {
     "id": "07",
     "slug": "graphprompt-paper-reading-and-reproduction",
     "title": "GraphPrompt 论文精读与代码复现汇报笔记",
