@@ -422,10 +422,49 @@
       });
   }
 
+  /* In-page confirm instead of window.confirm: matches the blog UI and
+     cannot be silently auto-cancelled by the browser. */
+  function confirmDelete(title) {
+    return new Promise(function (resolve) {
+      var overlay = document.createElement("div");
+      overlay.className = "admin-confirm-overlay";
+      overlay.innerHTML =
+        '<div class="admin-confirm-dialog" role="alertdialog" aria-modal="true">' +
+        "<h3>确定删除这篇文章吗？</h3>" +
+        '<p class="admin-confirm-title"></p>' +
+        "<p>删除会同步到 GitHub 和数据库，之后仍可从仓库历史里恢复。</p>" +
+        '<div class="admin-actions">' +
+        '<button type="button" class="btn-ghost compact" data-act="cancel">取消</button>' +
+        '<button type="button" class="btn-glass compact admin-danger" data-act="ok">确认删除</button>' +
+        "</div></div>";
+      overlay.querySelector(".admin-confirm-title").textContent = "《" + title + "》";
+      function done(ok) {
+        overlay.remove();
+        document.removeEventListener("keydown", onKey);
+        resolve(ok);
+      }
+      function onKey(e) { if (e.key === "Escape") done(false); }
+      overlay.addEventListener("click", function (e) {
+        if (e.target === overlay) done(false);
+        var act = e.target.getAttribute && e.target.getAttribute("data-act");
+        if (act === "ok") done(true);
+        if (act === "cancel") done(false);
+      });
+      document.addEventListener("keydown", onKey);
+      document.body.appendChild(overlay);
+      overlay.querySelector('[data-act="cancel"]').focus();
+    });
+  }
+
   function deletePost(slug, title) {
     if (!state.token) { openLogin(); return; }
     if (state.busy) return;
-    if (!window.confirm("确定删除《" + title + "》吗？\n\n删除会提交到 GitHub，之后仍可从仓库历史里恢复。")) return;
+    confirmDelete(title).then(function (ok) {
+      if (ok) doDeletePost(slug, title);
+    });
+  }
+
+  function doDeletePost(slug, title) {
     setBusy(true);
     showFeedback("⏳ 正在删除《" + title + "》，提交到 GitHub 中…", "busy");
     mutatePosts(function (posts) {
