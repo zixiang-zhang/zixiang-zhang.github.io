@@ -18,8 +18,12 @@
  *      GITHUB_CLIENT_ID     = OAuth App 的 Client ID
  *      GITHUB_CLIENT_SECRET = OAuth App 生成的 Client Secret
  *    可选变量 ALLOWED_GITHUB_LOGIN 默认 zixiang-zhang，只有该账号能登录后台。
- * 文章本身不存数据库：仍保存在 GitHub 仓库的 js/posts-data.js 中，
- * 后台每次保存/删除都通过 GitHub API 提交一次 commit，天然带版本历史。
+ * 文章双写：GitHub 仓库 js/posts-data.js（版本历史 + 大陆访客兜底）
+ * 与 Cloudflare D1 数据库（刷新即时生效）。后台每次保存/删除先提交
+ * GitHub，再把完整列表同步到 D1；页面打开时先渲染静态文件，再用
+ * D1 的最新列表覆盖，D1 不可达时自动退回静态文件。
+ * 7. 在 Cloudflare -> Storage & databases -> D1 创建数据库，并在本
+ *    Worker 的 Settings -> Bindings 中添加 D1 绑定，变量名填 DB。
  */
 
 const ALLOWED_ORIGINS = [
@@ -36,8 +40,8 @@ function corsHeaders(origin) {
     : "https://zixiang-zhang.github.io";
   return {
     "Access-Control-Allow-Origin": allow,
-    "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type"
+    "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization"
   };
 }
 
@@ -186,11 +190,107 @@ async function handleGitHubAuth(request, env, url) {
   return new Response("Not Found", { status: 404 });
 }
 
+/* ---------------- Posts API (Cloudflare D1) ----------------
+   GET    /api/posts  public: full article list, newest truth for the page
+   PUT    /api/posts  author only: replace the whole list (admin dual-write)
+   The whole post object is stored as JSON in `data`; slug/sort are columns
+   so ordering and identity stay queryable without a rigid schema. */
+
+function apiJson(data, status, origin) {
+  return new Response(JSON.stringify(data), {
+    status: status || 200,
+    headers: {
+      ...corsHeaders(origin),
+      "Content-Type": "application/json",
+      "Cache-Control": "no-store"
+    }
+  });
+}
+
+async function ensurePostsTable(env) {
+  await env.DB.prepare(
+    "CREATE TABLE IF NOT EXISTS posts (" +
+      "slug TEXT PRIMARY KEY, sort INTEGER NOT NULL, " +
+      "data TEXT NOT NULL, updated_at TEXT NOT NULL)"
+  ).run();
+}
+
+async function verifyAuthorToken(request, env) {
+  const auth = request.headers.get("Authorization") || "";
+  const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+  if (!token) return false;
+  const res = await fetch("https://api.github.com/user", {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: "application/vnd.github+json",
+      "User-Agent": "zixiang-blog-admin"
+    }
+  }).catch(() => null);
+  if (!res || !res.ok) return false;
+  const user = await res.json().catch(() => ({}));
+  return user.login === (env.ALLOWED_GITHUB_LOGIN || "zixiang-zhang");
+}
+
+async function handlePostsApi(request, env, url) {
+  const origin = request.headers.get("Origin") || "";
+  if (request.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: corsHeaders(origin) });
+  }
+  if (!env.DB) return apiJson({ error: "db_not_configured" }, 503, origin);
+
+  try {
+    await ensurePostsTable(env);
+
+    if (request.method === "GET") {
+      const { results } = await env.DB.prepare(
+        "SELECT data FROM posts ORDER BY sort ASC"
+      ).all();
+      const posts = (results || []).map((row) => JSON.parse(row.data));
+      return apiJson({ posts }, 200, origin);
+    }
+
+    if (request.method === "PUT") {
+      if (!(await verifyAuthorToken(request, env))) {
+        return apiJson({ error: "not_author" }, 403, origin);
+      }
+      const body = await request.json().catch(() => null);
+      const posts = body && body.posts;
+      if (!Array.isArray(posts) || posts.length > 200) {
+        return apiJson({ error: "invalid_posts" }, 400, origin);
+      }
+      for (const post of posts) {
+        if (!post || typeof post.slug !== "string" || !post.slug ||
+            typeof post.title !== "string" || typeof post.content !== "string") {
+          return apiJson({ error: "invalid_post" }, 400, origin);
+        }
+      }
+      const now = new Date().toISOString();
+      const statements = [env.DB.prepare("DELETE FROM posts")];
+      posts.forEach((post, i) => {
+        statements.push(
+          env.DB.prepare(
+            "INSERT INTO posts (slug, sort, data, updated_at) VALUES (?, ?, ?, ?)"
+          ).bind(post.slug, i, JSON.stringify(post), now)
+        );
+      });
+      await env.DB.batch(statements);
+      return apiJson({ ok: true, count: posts.length }, 200, origin);
+    }
+
+    return apiJson({ error: "method_not_allowed" }, 405, origin);
+  } catch (err) {
+    return apiJson({ error: "db_error" }, 500, origin);
+  }
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     if (url.pathname.startsWith("/auth/github/")) {
       return handleGitHubAuth(request, env, url);
+    }
+    if (url.pathname === "/api/posts") {
+      return handlePostsApi(request, env, url);
     }
 
     const origin = request.headers.get("Origin") || "";

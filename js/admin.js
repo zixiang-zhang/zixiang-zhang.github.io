@@ -244,6 +244,37 @@
     if (window.ZBlog._refreshArticles) window.ZBlog._refreshArticles();
   }
 
+  /* ---------------- database (Cloudflare D1 via Worker) ----------------
+     Dual-write: GitHub stays the versioned source of truth and the static
+     fallback for visitors who cannot reach workers.dev; D1 holds the same
+     list so a refresh right after publish/delete shows the new state
+     instead of waiting for GitHub Pages to redeploy. */
+
+  function loadDbPosts() {
+    return fetch(authWorkerOrigin + "/api/posts", { cache: "no-store" })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (data) {
+        // Never let an empty/unmigrated database wipe the static list.
+        if (data && Array.isArray(data.posts) && data.posts.length > 0) {
+          syncLocalPosts(data.posts);
+        }
+      })
+      .catch(function () { /* workers.dev unreachable: keep static list */ });
+  }
+
+  function syncDbPosts(posts) {
+    if (!state.token) return Promise.resolve(false);
+    return fetch(authWorkerOrigin + "/api/posts", {
+      method: "PUT",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: "Bearer " + state.token
+      },
+      body: JSON.stringify({ posts: posts })
+    }).then(function (res) { return res.ok; })
+      .catch(function () { return false; });
+  }
+
   /* ---------------- article helpers ---------------- */
 
   function slugify(text) {
@@ -370,11 +401,17 @@
       .then(function (outcome) {
         syncLocalPosts(outcome.posts);
         state.editingSlug = outcome.result.post.slug;
-        toast("已发布到 GitHub，博客约 1 分钟内更新 ✅");
-        closeComposer();
-        if (window.ZBlog._openPost) {
-          setTimeout(function () { window.ZBlog._openPost(outcome.result.post.slug); }, 250);
-        }
+        return syncDbPosts(outcome.posts).then(function (dbOk) {
+          var msg = dbOk
+            ? "✅ 已发布并同步数据库，刷新立刻生效。"
+            : "⚠️ 已发布到 GitHub，但数据库同步失败，刷新可能要等约 1 分钟。";
+          showFeedback(msg, dbOk ? "success" : "error");
+          toast(msg);
+          closeComposer();
+          if (window.ZBlog._openPost) {
+            setTimeout(function () { window.ZBlog._openPost(outcome.result.post.slug); }, 250);
+          }
+        });
       })
       .catch(function (err) {
         window.alert("发布失败：" + err.message);
@@ -404,12 +441,16 @@
         syncLocalPosts(outcome.posts);
         closeComposer();
         renderManagerList();
-        showFeedback(
-          "✅ 已删除《" + title + "》。当前共 " + outcome.posts.length +
-          " 篇，卡片已从本页移除；线上页面约 1 分钟后更新，刷新后也不会再出现。",
-          "success"
-        );
-        toast("✅ 已删除《" + title + "》，当前共 " + outcome.posts.length + " 篇 🗑️");
+        return syncDbPosts(outcome.posts).then(function (dbOk) {
+          showFeedback(
+            "✅ 已删除《" + title + "》。当前共 " + outcome.posts.length + " 篇，" +
+            (dbOk
+              ? "数据库已同步，刷新立刻生效，不会再出现。"
+              : "但数据库同步失败，刷新后可能短暂出现，等约 1 分钟再刷新。"),
+            dbOk ? "success" : "error"
+          );
+          toast("✅ 已删除《" + title + "》，当前共 " + outcome.posts.length + " 篇 🗑️");
+        });
       })
       .catch(function (err) {
         if (err.code !== "already_deleted") {
@@ -424,12 +465,14 @@
           syncLocalPosts(file.posts);
           closeComposer();
           renderManagerList();
-          showFeedback(
-            "✅ 《" + title + "》在仓库里已经删除了，刚才看到的是刷新前的旧缓存。" +
-            "已同步最新列表，当前共 " + file.posts.length + " 篇，不用再删。",
-            "success"
-          );
-          toast("✅ 这篇已经删过了，已同步最新列表（共 " + file.posts.length + " 篇）");
+          return syncDbPosts(file.posts).then(function () {
+            showFeedback(
+              "✅ 《" + title + "》在仓库里已经删除了，刚才看到的是刷新前的旧缓存。" +
+              "已同步最新列表，当前共 " + file.posts.length + " 篇，不用再删。",
+              "success"
+            );
+            toast("✅ 这篇已经删过了，已同步最新列表（共 " + file.posts.length + " 篇）");
+          });
         }).catch(function () {
           showFeedback("❌ 删除失败：" + err.message + "请稍后刷新页面再看。", "error");
           window.alert("删除失败：" + err.message);
@@ -551,7 +594,14 @@
       .then(function (file) {
         syncLocalPosts(file.posts);
         renderManagerList();
-        showFeedback("✅ 已同步 GitHub 仓库，当前共 " + file.posts.length + " 篇。", "success");
+        return syncDbPosts(file.posts).then(function (dbOk) {
+          showFeedback(
+            dbOk
+              ? "✅ 已同步 GitHub 仓库和数据库，当前共 " + file.posts.length + " 篇。"
+              : "⚠️ 已同步 GitHub 仓库（共 " + file.posts.length + " 篇），但数据库同步失败。",
+            dbOk ? "success" : "error"
+          );
+        });
       })
       .catch(function (err) {
         showFeedback("⚠️ 同步失败（" + err.message + "），下面显示的是本页缓存的列表。", "error");
@@ -656,6 +706,10 @@
   function init() {
     var loginBtn = $("admin-login-btn");
     if (!loginBtn) return;
+
+    // Every visitor: overlay the database list on the static fallback so
+    // publish/delete is visible on refresh without waiting for Pages.
+    loadDbPosts();
 
     loginBtn.addEventListener("click", openLogin);
     $("admin-login-close").addEventListener("click", closeLogin);

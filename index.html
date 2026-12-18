@@ -1593,7 +1593,7 @@ def message_passing(node_feats, adj):
     <div class="cmd-backdrop" id="admin-manager-backdrop"></div>
     <div class="admin-dialog wide">
       <h3>🗂 管理文章</h3>
-      <p class="admin-sub">文章保存在 GitHub 仓库的 <code>js/posts-data.js</code> 里，每次修改或删除都是一次 Git 提交，历史版本随时可恢复。</p>
+      <p class="admin-sub">文章双写到 GitHub 仓库（<code>js/posts-data.js</code>，带版本历史）和 Cloudflare D1 数据库（刷新即时生效）；数据库连不上时页面自动退回仓库版本。</p>
       <div class="admin-feedback" id="admin-feedback" role="status" aria-live="polite" hidden></div>
       <div class="admin-post-list" id="admin-post-list"></div>
       <div class="admin-actions" style="margin-top:16px">
@@ -1626,7 +1626,7 @@ def message_passing(node_feats, adj):
   <script defer src="js/ai-assistant.js?v=20261211j"></script>
   <script defer src="js/stardust-clock.js?v=20261212j"></script>
   <script defer src="js/main.js?v=20261218a"></script>
-  <script defer src="js/admin.js?v=20261218b"></script>
+  <script defer src="js/admin.js?v=20261218c"></script>
   <script defer src="js/change-sky.js?v=20261212h"></script>
 </body>
 </html>
