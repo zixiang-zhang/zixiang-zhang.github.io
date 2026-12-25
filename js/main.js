@@ -2843,8 +2843,14 @@
           t.setAttribute("aria-selected", String(isAct));
         });
         if (encoderPanel) encoderPanel.hidden = target !== "encoder";
-        if (mlpPanel) mlpPanel.hidden = target !== "mlp-guide";
-        if (sandboxPanel) sandboxPanel.hidden = target !== "sandbox";
+        if (mlpPanel) {
+          mlpPanel.hidden = target !== "mlp-guide";
+          if (target === "mlp-guide") mlpPanel.classList.add("is-visible");
+        }
+        if (sandboxPanel) {
+          sandboxPanel.hidden = target !== "sandbox";
+          if (target === "sandbox") sandboxPanel.classList.add("is-visible");
+        }
         if (Z.audio) Z.audio.playClick();
         requestAnimationFrame(function () {
           if (target === "encoder" && gnnEncoderController && gnnEncoderController.resize) {
