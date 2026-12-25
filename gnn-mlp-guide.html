@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GNN ↔ 传统神经网络：零基础全流程手算可视化 · Zixiang Blog</title>
+  <meta name="description" content="用 3 个节点具体数字，零省略交互演示图神经网络（GCN）与传统神经网络（MLP）的精确一一对应关系：左乘 A 消息传递、拆包进输入神经元、右乘 W、偏置 b、ReLU 激活函数与矩阵实时联动。" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23070b14'/%3E%3Ccircle cx='18' cy='20' r='5' fill='%2338bdf8'/%3E%3Ccircle cx='46' cy='20' r='5' fill='%23818cf8'/%3E%3Ccircle cx='32' cy='32' r='4.5' fill='%23f8fafc'/%3E%3Ccircle cx='18' cy='44' r='5' fill='%2334d399'/%3E%3Ccircle cx='46' cy='44' r='5' fill='%23fbbf24'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    (function () {
+      try {
+        var params = new URLSearchParams(window.location.search);
+        if (params.get('embed') === '1') {
+          document.documentElement.setAttribute('data-embed', '1');
+        }
+        var saved = params.get('theme') || localStorage.getItem('zblog-theme');
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.setAttribute('data-theme', saved);
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    :root {
+      --font-sans: "Plus Jakarta Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+
+      /* Midnight Starry Teal-Navy (matches zixiang-zhang.github.io) */
+      --bg-base: #0b1626;
+      --bg-card: rgba(15, 28, 49, 0.82);
+      --bg-card-solid: #0f1c31;
+      --bg-inner: #08101d;
+      --bg-subtle: rgba(148, 185, 224, 0.08);
+      --border: rgba(148, 163, 184, 0.18);
+      --border-strong: rgba(148, 163, 184, 0.3);
+
+      --text-primary: #f1f5f9;
+      --text-secondary: #a5b4cc;
+      --text-muted: #7c8fa9;
+
+      --cyan: #38bdf8;
+      --cyan-soft: rgba(56, 189, 248, 0.16);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.16);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.18);
+      --violet: #818cf8;
+      --violet-soft: rgba(129, 140, 248, 0.18);
+      --rose: #fb7185;
+
+      --btn-active-bg: #38bdf8;
+      --btn-active-fg: #07111e;
+      --shadow-card: 0 18px 44px -22px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    html[data-theme="light"] {
+      --bg-base: #f5f6fa;
+      --bg-card: rgba(255, 255, 255, 0.92);
+      --bg-card-solid: #ffffff;
+      --bg-inner: #f8fafc;
+      --bg-subtle: rgba(15, 23, 42, 0.05);
+      --border: rgba(15, 23, 42, 0.11);
+      --border-strong: rgba(15, 23, 42, 0.22);
+
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+
+      --cyan: #0284c7;
+      --cyan-soft: rgba(2, 132, 199, 0.12);
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.12);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.14);
+      --violet: #6366f1;
+      --violet-soft: rgba(99, 102, 241, 0.12);
+      --rose: #e11d48;
+
+      --btn-active-bg: #0284c7;
+      --btn-active-fg: #ffffff;
+      --shadow-card: 0 14px 36px -20px rgba(15, 23, 42, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: var(--font-sans);
+      background: var(--bg-base);
+      color: var(--text-primary);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    html[data-embed="1"] body {
+      background: transparent;
+    }
+    html[data-embed="1"] .standalone-topbar {
+      display: none !important;
+    }
+    html[data-embed="1"] .page-wrap {
+      padding: 4px 2px 10px;
+      max-width: 100%;
+    }
+
+    .page-wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 20px 18px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Standalone Topbar */
+    .standalone-topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      transition: all 0.2s ease;
+    }
+    .back-link:hover {
+      color: var(--cyan);
+      border-color: var(--cyan);
+    }
+    .theme-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 14px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .theme-btn:hover { border-color: var(--cyan); }
+
+    .hero-head h1 {
+      margin: 0 0 6px;
+      font-size: clamp(1.25rem, 2.5vw, 1.65rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .hero-head p {
+      margin: 0;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+
+    /* Card */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: var(--shadow-card);
+    }
+
+    /* Controls */
+    .control-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .ctrl-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .ctrl-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .seg-group {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--bg-inner);
+    }
+    .seg-btn {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .seg-btn:hover { color: var(--text-primary); }
+    .seg-btn.active {
+      background: var(--btn-active-bg);
+      color: var(--btn-active-fg);
+      font-weight: 700;
+    }
+    .pill-btn {
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg-inner);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .pill-btn:hover {
+      border-color: var(--cyan);
+      color: var(--text-primary);
+    }
+    .pill-btn.active {
+      background: var(--btn-active-bg);
+      color: var(--btn-active-fg);
+      border-color: var(--btn-active-bg);
+      font-weight: 700;
+    }
+    .pill-btn.emerald.active {
+      background: var(--emerald);
+      border-color: var(--emerald);
+      color: #061310;
+    }
+    .pill-btn.play-btn {
+      border-color: var(--violet);
+      color: var(--violet);
+      background: var(--violet-soft);
+    }
+    .pill-btn.play-btn.playing {
+      background: var(--violet);
+      color: #ffffff;
+    }
+
+    /* Info Banner */
+    .tip-banner {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: var(--amber-soft);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      font-size: 13px;
+      color: var(--text-primary);
+    }
+    .tip-banner.hidden { display: none; }
+
+    /* Stepper indicator for Auto Play */
+    .step-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 10px;
+      font-size: 12px;
+    }
+    .step-chip {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      background: var(--bg-inner);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .step-chip.active {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: var(--cyan-soft);
+      font-weight: 700;
+    }
+
+    .svg-wrap {
+      width: 100%;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .svg-wrap svg {
+      width: 100%;
+      min-width: 820px;
+      height: auto;
+      display: block;
+    }
+    .svg-node, .svg-neuron { cursor: pointer; }
+
+    /* Two-column detail cards */
+    .detail-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    @media (max-width: 780px) {
+      .detail-grid { grid-template-columns: 1fr; }
+    }
+    .badge-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      font-size: 12px;
+      font-weight: 800;
+      color: #06111e;
+      flex-shrink: 0;
+    }
+    .card-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .card-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14.5px;
+      font-weight: 700;
+      margin: 0;
+    }
+    .sub-desc {
+      margin: 0 0 10px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+    }
+    .math-box {
+      background: var(--bg-inner);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 12px 14px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.7;
+      overflow-x: auto;
+    }
+    .math-divider {
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+
+    /* Matrix view */
+    .formula-bar {
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: var(--bg-inner);
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .matrix-scroll {
+      width: 100%;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+    .matrix-row-flex {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-width: max-content;
+      padding: 4px 2px;
+    }
+    .mat-block {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .mat-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .mat-box {
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--bg-inner);
+      border: 1px solid var(--border);
+    }
+    .mat-table {
+      border-collapse: separate;
+      border-spacing: 4px;
+    }
+    .mat-cell {
+      min-width: 30px;
+      padding: 4px 7px;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      border-radius: 6px;
+      color: var(--text-primary);
+    }
+    .mat-rlbl {
+      padding-right: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .hl-row {
+      background: var(--cyan-soft);
+      color: var(--cyan);
+      font-weight: 700;
+    }
+    .hl-col {
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      font-weight: 700;
+    }
+    .hl-cell {
+      background: var(--amber);
+      color: #0b111e;
+      font-weight: 800;
+      box-shadow: 0 0 0 2px var(--amber-soft);
+    }
+    .op-sym {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-muted);
+    }
+
+    /* FAQ Accordion */
+    .faq-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    @media (max-width: 780px) {
+      .faq-grid { grid-template-columns: 1fr; }
+    }
+    .faq-item {
+      background: var(--bg-inner);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .faq-q {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin: 0 0 5px;
+    }
+    .faq-a {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      margin: 0;
+      line-height: 1.65;
+    }
+    .faq-a strong { color: var(--text-primary); }
+    .mono { font-family: var(--font-mono); }
+  </style>
+</head>
+<body>
+  <div class="page-wrap" id="app-root">
+    <!-- Standalone Header Bar (hidden when embedded in #lab) -->
+    <div class="standalone-topbar">
+      <a class="back-link" href="./index.html#lab">← 返回 Zixiang 博客 · GNN 实验室</a>
+      <button type="button" class="theme-btn" id="theme-toggle">🌙 切换白昼 / 深夜</button>
+    </div>
+
+    <div class="hero-head">
+      <h1>图神经网络（GNN）↔ 传统神经网络：零基础手算全景图</h1>
+      <p>
+        用 3 个节点（<span class="mono" style="color:var(--cyan);font-weight:700;">A — B — C</span>）的具体小整数，一步不省地看懂：
+        <strong>左乘 A 聚合邻居</strong> → <strong>拆包送进输入神经元</strong> → <strong>右乘权重 W + 偏置 b</strong> → <strong>ReLU 激活函数</strong> → <strong>存入下一层矩阵 H</strong>。
+      </p>
+    </div>
+
+    <!-- Controls -->
+    <div class="card control-bar">
+      <div class="ctrl-group">
+        <span class="ctrl-label">① 对比模式</span>
+        <div class="seg-group">
+          <button type="button" class="seg-btn" id="mode-gcn">图网络 GCN: ReLU(A·H·W + b)</button>
+          <button type="button" class="seg-btn" id="mode-mlp">传统 MLP: ReLU(H·W + b)</button>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <span class="ctrl-label">② 选第几层</span>
+        <div class="seg-group">
+          <button type="button" class="seg-btn" id="layer-1">第 1 层 (2维→3维)</button>
+          <button type="button" class="seg-btn" id="layer-2">第 2 层 (3维→2维)</button>
+        </div>
+      </div>
+
+      <div class="ctrl-group">
+        <span class="ctrl-label">③ 聚焦节点</span>
+        <button type="button" class="pill-btn node-btn" data-idx="0">节点 A</button>
+        <button type="button" class="pill-btn node-btn" data-idx="1">节点 B</button>
+        <button type="button" class="pill-btn node-btn" data-idx="2">节点 C</button>
+      </div>
+
+      <div class="ctrl-group">
+        <button type="button" class="pill-btn play-btn" id="btn-autoplay">▶ 逐步高亮演示</button>
+        <button type="button" class="pill-btn" id="btn-shuffle" title="模拟反向传播训练：随机改变可学习参数 W 和 b，观察输出如何变化">🎲 模拟训练改 W, b</button>
+        <button type="button" class="pill-btn" id="btn-reset">↺ 恢复默认</button>
+      </div>
+    </div>
+
+    <!-- Contextual Tip Banner -->
+    <div id="tip-banner" class="tip-banner hidden">
+      <span style="font-size:16px;">💡</span>
+      <div id="tip-text"></div>
+    </div>
+
+    <!-- Main Interactive Diagram -->
+    <section class="card">
+      <div class="card-title-row">
+        <h2 class="card-title">全链路结构图（<span style="color:var(--emerald);">点击右侧任意隐藏神经元</span>，查看连向它的所有权重与偏置）</h2>
+        <span style="font-size:12px;color:var(--text-muted);">注：为方便口算，A 用 0/1 相加（真实 GCN 会除以度数取平均，原理完全一致）</span>
+      </div>
+
+      <!-- Step-by-step highlight chips -->
+      <div class="step-strip" id="step-strip">
+        <span class="step-chip active" data-step="0">全览</span>
+        <span class="step-chip" data-step="1">第①步：找1跳邻居</span>
+        <span class="step-chip" data-step="2">第②步：相加得包裹</span>
+        <span class="step-chip" data-step="3">第③步：拆包进输入圆圈</span>
+        <span class="step-chip" data-step="4">第④步：乘W+加b求和</span>
+        <span class="step-chip" data-step="5">第⑤步：ReLU激活输出</span>
+      </div>
+
+      <div class="svg-wrap">
+        <svg id="main-svg" viewBox="0 0 960 400" aria-label="GNN与传统神经网络全链路手算图"></svg>
+      </div>
+    </section>
+
+    <!-- Arithmetic Magnifier (2 columns) -->
+    <section class="detail-grid">
+      <div class="card">
+        <div class="card-title-row">
+          <h3 class="card-title">
+            <span class="badge-num" style="background:var(--cyan);">1</span>
+            <span id="mp-heading">第一步：消息传递（左乘 A）+ 拆包</span>
+          </h3>
+        </div>
+        <p id="mp-desc" class="sub-desc"></p>
+        <div id="mp-math" class="math-box"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title-row">
+          <h3 class="card-title">
+            <span class="badge-num" style="background:var(--emerald);">2</span>
+            <span id="neuron-heading">第二步：神经元内部手算（Σ + ReLU）</span>
+          </h3>
+          <div id="neuron-pills" style="display:flex;gap:6px;"></div>
+        </div>
+        <div id="neuron-math" class="math-box"></div>
+        <p id="relu-note" class="sub-desc" style="margin-top:8px;margin-bottom:0;"></p>
+      </div>
+    </section>
+
+    <!-- Synced Matrix Correspondence -->
+    <section class="card">
+      <div class="card-title-row">
+        <h2 class="card-title">矩阵公式与神经网络图的精确对应关系</h2>
+        <span style="font-size:12px;color:var(--text-secondary);">
+          <strong style="color:var(--cyan);">蓝色</strong> = 当前节点行 &nbsp;|&nbsp;
+          <strong style="color:var(--emerald);">绿色</strong> = 当前神经元的整列权重 W 与偏置 b &nbsp;|&nbsp;
+          <strong style="color:var(--amber);">金框</strong> = 算出的最终格子
+        </span>
+      </div>
+      <div id="formula-bar" class="formula-bar"></div>
+      <div class="matrix-scroll" id="matrix-container"></div>
+    </section>
+
+    <!-- Beginner FAQ Cards -->
+    <section class="card">
+      <h2 class="card-title">小白最常问的 6 个问题（一看就通）</h2>
+      <div class="faq-grid">
+        <div class="faq-item">
+          <p class="faq-q">Q1：[1, 3] 是怎么“分化”出特征 1 和特征 2 的？</p>
+          <p class="faq-a"><strong>不是分化，只是拆包！</strong>每个节点本来就带着 2 个数字（好比 <code>[语文, 数学]</code>）。左乘 A 算出的 <code>[1, 3]</code> 里，第 1 个数 <code>1</code> 填进上面圆圈，第 2 个数 <code>3</code> 填进下面圆圈。真实论文（如 GraphCLIP）里是 384 个数字拆进 384 个输入圆圈。</p>
+        </div>
+        <div class="faq-item">
+          <p class="faq-q">Q2：右乘 W 是啥意思？W 和 b 是训练出来的吗？</p>
+          <p class="faq-a"><strong>是的！W 和 b 全是训练（梯度下降）学出来的可调参数。</strong>矩阵 W 的第 j 列，就是连向第 j 个隐藏神经元的全部权重线。你可以点顶部的 <strong>🎲 模拟训练改 W, b</strong>，亲眼看它们改变后输出怎么变！</p>
+        </div>
+        <div class="faq-item">
+          <p class="faq-q">Q3：为什么有的论文公式没写偏置 + b？</p>
+          <p class="faq-a">论文写 <code>ReLU(AHW)</code> 时经常为了简洁省略 <code>+ b</code>，但在代码（如 PyTorch 的 <code>nn.Linear</code>）里默认都会带上偏置 <code>b</code>。上面图中每个隐藏神经元上方/下方都用<strong>醒目金框</strong>把 <code>b1, b2, b3</code> 画出来了！</p>
+        </div>
+        <div class="faq-item">
+          <p class="faq-q">Q4：ReLU 激活函数就是把负数变成 0 吗？</p>
+          <p class="faq-a"><strong>100% 正确！</strong>公式就是 <code>ReLU(z) = max(0, z)</code>：小于 0 一律拍扁成 0，大于等于 0 原样保留。没有它的话，叠 100 层线性矩阵乘法也等价于 1 层，模型学不会复杂规律。</p>
+        </div>
+        <div class="faq-item">
+          <p class="faq-q">Q5：为什么右边非要接一个传统神经网络？只算 A·H 不行吗？</p>
+          <p class="faq-a"><strong>不行！</strong>因为 A（图结构）和 H（初始特征）都是固定数据，<strong>一个可训练的参数都没有</strong>。必须靠右边的传统神经网络（W, b, ReLU）充当“大脑”，把邻居汇总来的信息提炼成高阶语义特征！</p>
+        </div>
+        <div class="faq-item">
+          <p class="faq-q">Q6：图节点 A/B/C 和传统神经网络的“神经元”什么关系？</p>
+          <p class="faq-a"><strong>A、B、C 是 3 个样本（不是神经元！）</strong>，它们共用右边同一套传统神经网络（同一套 W 和 b）。真正的神经元是单个节点内部的<strong>特征维度</strong>（2 维 = 2 个输入圆圈，3 维 = 3 个隐藏圆圈）。</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const A_MAT = [
+      [1, 1, 0],
+      [1, 1, 1],
+      [0, 1, 1]
+    ];
+    const I_MAT = [
+      [1, 0, 0],
+      [0, 1, 0],
+      [0, 0, 1]
+    ];
+    const NODE_NAMES = ['A', 'B', 'C'];
+
+    const DEFAULT_PARAMS = {
+      H0: [
+        [1, 2],
+        [0, 1],
+        [2, -1]
+      ],
+      W1: [
+        [1, -1, 2],
+        [-1, 1, 0]
+      ],
+      B1: [1, -1, -1],
+      W2: [
+        [2, -1],
+        [1, 1],
+        [-1, 1]
+      ],
+      B2: [-1, -1]
+    };
+
+    let params = JSON.parse(JSON.stringify(DEFAULT_PARAMS));
+    let state = {
+      mode: 'gcn',   // 'gcn' | 'mlp'
+      layer: 1,      // 1 | 2
+      nodeIdx: 0,    // 0(A) | 1(B) | 2(C)
+      neuronIdx: 0,  // 0..outDim-1
+      focusStep: 0,  // 0(all) | 1..5
+      timer: null
+    };
+
+    function matMul(X, Y) {
+      const r = X.length, c = Y[0].length, inner = Y.length;
+      return Array.from({ length: r }, (_, i) =>
+        Array.from({ length: c }, (_, j) => {
+          let s = 0;
+          for (let k = 0; k < inner; k++) s += X[i][k] * Y[k][j];
+          return s;
+        })
+      );
+    }
+
+    function computeAll() {
+      const adj = state.mode === 'gcn' ? A_MAT : I_MAT;
+      const M0 = matMul(adj, params.H0);
+      const Z1 = matMul(M0, params.W1).map(row => row.map((v, j) => v + params.B1[j]));
+      const H1 = Z1.map(row => row.map(v => Math.max(0, v)));
+
+      const M1 = matMul(adj, H1);
+      const Z2 = matMul(M1, params.W2).map(row => row.map((v, j) => v + params.B2[j]));
+      const H2 = Z2.map(row => row.map(v => Math.max(0, v)));
+
+      return {
+        adj,
+        1: {
+          inName: 'H⁽⁰⁾', outName: 'H⁽¹⁾', wName: 'W⁽¹⁾', bName: 'b⁽¹⁾',
+          Hin: params.H0, M: M0, W: params.W1, B: params.B1, Z: Z1, Hout: H1,
+          inLabels: ['特征1', '特征2'],
+          outLabels: ['隐1', '隐2', '隐3']
+        },
+        2: {
+          inName: 'H⁽¹⁾', outName: 'H⁽²⁾', wName: 'W⁽²⁾', bName: 'b⁽²⁾',
+          Hin: H1, M: M1, W: params.W2, B: params.B2, Z: Z2, Hout: H2,
+          inLabels: ['隐1', '隐2', '隐3'],
+          outLabels: ['出1', '出2']
+        }
+      };
+    }
+
+    function fmt(n) { return n < 0 ? `(${n})` : `${n}`; }
+
+    function stepDim(stepNum) {
+      if (state.focusStep === 0) return 1;
+      return state.focusStep === stepNum ? 1 : 0.24;
+    }
+
+    function renderSVG(data) {
+      const L = data[state.layer];
+      const nIdx = state.nodeIdx;
+      const nName = NODE_NAMES[nIdx];
+      const activeNbrs = data.adj[nIdx].map((v, i) => v === 1 ? i : -1).filter(i => i >= 0);
+      const inDim = L.Hin[0].length;
+      const outDim = L.Hout[0].length;
+      const selJ = state.neuronIdx;
+      const isGCN = state.mode === 'gcn';
+
+      const svg = document.getElementById('main-svg');
+      const p = [];
+
+      p.push(`
+        <defs>
+          <marker id="arr-cyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--cyan)" />
+          </marker>
+          <marker id="arr-emerald" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--emerald)" />
+          </marker>
+          <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--amber)" />
+          </marker>
+          <marker id="arr-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--text-muted)" opacity="0.35" />
+          </marker>
+        </defs>
+      `);
+
+      // Column headers
+      p.push(`<text x="88" y="22" text-anchor="middle" font-size="13" font-weight="700" fill="var(--text-muted)">① 图上 3 个节点 (${L.inName})</text>`);
+      p.push(`<text x="278" y="22" text-anchor="middle" font-size="13" font-weight="700" fill="var(--cyan)">${isGCN ? '② 左乘 A (聚合1跳邻居)' : '② 跳过聚合 (纯 MLP)'}</text>`);
+      p.push(`<text x="662" y="22" text-anchor="middle" font-size="13" font-weight="700" fill="var(--emerald)">③ 传统神经网络：拆包 → 乘 ${L.wName} + 加 ${L.bName} → ReLU 激活</text>`);
+
+      // Step 1 group: Graph Nodes & Edges
+      const nodeY = [95, 200, 305];
+      const useAB = isGCN && (nIdx === 0 || nIdx === 1);
+      const useBC = isGCN && (nIdx === 1 || nIdx === 2);
+      const op1 = stepDim(1);
+
+      p.push(`<g opacity="${op1}">`);
+      p.push(`<line x1="88" y1="128" x2="88" y2="167" stroke="${useAB ? 'var(--cyan)' : 'var(--border-strong)'}" stroke-width="${useAB ? 3 : 2}" ${!isGCN ? 'stroke-dasharray="4 4"' : ''} opacity="${useAB ? 1 : 0.35}" />`);
+      p.push(`<line x1="88" y1="233" x2="88" y2="272" stroke="${useBC ? 'var(--cyan)' : 'var(--border-strong)'}" stroke-width="${useBC ? 3 : 2}" ${!isGCN ? 'stroke-dasharray="4 4"' : ''} opacity="${useBC ? 1 : 0.35}" />`);
+
+      NODE_NAMES.forEach((nm, i) => {
+        const y = nodeY[i];
+        const isTarget = i === nIdx;
+        const isUsed = activeNbrs.includes(i);
+        const nodeOp = isUsed ? 1 : 0.32;
+        const stroke = isUsed ? 'var(--cyan)' : 'var(--border-strong)';
+        const sw = isTarget ? 2.8 : (isUsed ? 1.8 : 1.3);
+        const tag = isTarget ? '当前节点' : (isUsed ? '1跳邻居 (发消息)' : (isGCN ? '2跳外 (本层不连)' : 'MLP忽略邻居'));
+
+        p.push(`<path d="M 158 ${y} C 188 ${y}, 186 200, 210 200" fill="none" stroke="${isUsed ? 'var(--cyan)' : 'var(--text-muted)'}" stroke-width="${isTarget ? 2.6 : (isUsed ? 2 : 1.2)}" opacity="${isUsed ? 1 : 0.18}" marker-end="url(#${isUsed ? 'arr-cyan' : 'arr-muted'})" />`);
+
+        p.push(`
+          <g class="svg-node" data-idx="${i}" opacity="${nodeOp}">
+            <rect x="18" y="${y - 33}" width="140" height="66" rx="11" fill="var(--bg-inner)" stroke="${stroke}" stroke-width="${sw}" />
+            <text x="88" y="${y - 11}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--text-primary)">节点 ${nm}</text>
+            <text x="88" y="${y + 8}" text-anchor="middle" font-size="12.5" font-family="var(--font-mono)" fill="var(--text-primary)">[${L.Hin[i].join(', ')}]</text>
+            <text x="88" y="${y + 24}" text-anchor="middle" font-size="11.5" fill="${isUsed ? 'var(--cyan)' : 'var(--text-muted)'}">${tag}</text>
+          </g>
+        `);
+      });
+      p.push(`</g>`);
+
+      // Step 2 group: Aggregation Box
+      const mVec = L.M[nIdx];
+      const nbrFormula = activeNbrs.map(i => `h_${NODE_NAMES[i]}`).join(' + ');
+      p.push(`<g opacity="${stepDim(2)}">`);
+      p.push(`
+        <rect x="214" y="148" width="128" height="104" rx="12" fill="var(--bg-inner)" stroke="var(--cyan)" stroke-width="2.2" ${!isGCN ? 'stroke-dasharray="5 4"' : ''} />
+        <text x="278" y="173" text-anchor="middle" font-size="12" font-weight="700" fill="var(--cyan)">${isGCN ? '邻居特征相加' : '直接用自己特征'}</text>
+        <text x="278" y="195" text-anchor="middle" font-size="12" font-family="var(--font-mono)" fill="var(--text-secondary)">${nbrFormula}</text>
+        <text x="278" y="218" text-anchor="middle" font-size="14" font-weight="800" font-family="var(--font-mono)" fill="var(--text-primary)">[${mVec.join(', ')}]</text>
+        <text x="278" y="238" text-anchor="middle" font-size="11.5" fill="var(--text-muted)">包裹里共 ${inDim} 个数</text>
+      `);
+      p.push(`</g>`);
+
+      // Outer dashed frame for classic neural network
+      p.push(`<rect x="392" y="38" width="554" height="346" rx="14" fill="var(--bg-inner)" fill-opacity="0.52" stroke="var(--border-strong)" stroke-dasharray="6 4" stroke-width="1.4" />`);
+
+      const inY = inDim === 2 ? [142, 258] : [100, 200, 300];
+      const outY = outDim === 3 ? [100, 200, 300] : [142, 258];
+      const inX = 460;
+      const outX = 716;
+
+      // Step 3 group: Unpack arrows + Input Neurons
+      p.push(`<g opacity="${stepDim(3)}">`);
+      inY.forEach((iy, i) => {
+        p.push(`<path d="M 342 200 C 378 200, 384 ${iy}, ${inX - 30} ${iy}" fill="none" stroke="var(--cyan)" stroke-width="2.2" marker-end="url(#arr-cyan)" />`);
+        const midX = 376;
+        const midY = (200 + iy) / 2 + (iy < 200 ? -8 : (iy > 200 ? 14 : -10));
+        p.push(`
+          <rect x="${midX - 28}" y="${midY - 10}" width="56" height="19" rx="5" fill="var(--bg-card-solid)" stroke="var(--cyan)" stroke-width="1" />
+          <text x="${midX}" y="${midY + 3}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--cyan)">第${i + 1}个数</text>
+        `);
+
+        p.push(`
+          <circle cx="${inX}" cy="${iy}" r="26" fill="var(--bg-card-solid)" stroke="var(--cyan)" stroke-width="2.3" />
+          <text x="${inX}" y="${iy - 4}" text-anchor="middle" font-size="11.5" fill="var(--text-muted)">${L.inLabels[i]}</text>
+          <text x="${inX}" y="${iy + 14}" text-anchor="middle" font-size="15" font-weight="800" font-family="var(--font-mono)" fill="var(--text-primary)">${mVec[i]}</text>
+        `);
+      });
+      p.push(`<text x="${inX}" y="368" text-anchor="middle" font-size="12" font-weight="600" fill="var(--text-muted)">输入神经元 (${inDim}个)</text>`);
+      p.push(`</g>`);
+
+      // Step 4 group: Weight lines + Weight badges + Bias arrow
+      p.push(`<g opacity="${stepDim(4)}">`);
+      for (let i = 0; i < inDim; i++) {
+        for (let j = 0; j < outDim; j++) {
+          const isSel = j === selJ;
+          const x1 = inX + 27, y1 = inY[i];
+          const x2 = outX - 46, y2 = outY[j];
+          p.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${isSel ? 'var(--emerald)' : 'var(--text-muted)'}" stroke-width="${isSel ? 2.7 : 1.2}" opacity="${isSel ? 1 : 0.2}" />`);
+        }
+      }
+
+      for (let i = 0; i < inDim; i++) {
+        const x1 = inX + 27, y1 = inY[i];
+        const x2 = outX - 46, y2 = outY[selJ];
+        const t = inDim === 2 ? (i === 0 ? 0.42 : 0.56) : (i === 0 ? 0.35 : i === 1 ? 0.50 : 0.65);
+        const lx = x1 + (x2 - x1) * t;
+        const ly = y1 + (y2 - y1) * t;
+        const wVal = L.W[i][selJ];
+        p.push(`
+          <rect x="${lx - 35}" y="${ly - 11}" width="70" height="22" rx="6" fill="var(--bg-card-solid)" stroke="var(--emerald)" stroke-width="1.6" />
+          <text x="${lx}" y="${ly + 4}" text-anchor="middle" font-size="12" font-weight="700" font-family="var(--font-mono)" fill="var(--emerald)">w${i + 1}${selJ + 1}=${wVal}</text>
+        `);
+      }
+
+      // Prominent Bias arrow into selected neuron's left half (Σ)
+      const biasVal = L.B[selJ];
+      const topBias = outY[selJ] <= 200;
+      const by = topBias ? outY[selJ] - 54 : outY[selJ] + 54;
+      const targetEdgeY = topBias ? outY[selJ] - 34 : outY[selJ] + 34;
+      p.push(`<line x1="${outX - 20}" y1="${by}" x2="${outX - 20}" y2="${targetEdgeY}" stroke="var(--amber)" stroke-width="2.2" marker-end="url(#arr-amber)" />`);
+      p.push(`
+        <rect x="${outX - 60}" y="${topBias ? by - 22 : by}" width="80" height="22" rx="6" fill="var(--bg-card-solid)" stroke="var(--amber)" stroke-width="1.8" />
+        <text x="${outX - 20}" y="${topBias ? by - 7 : by + 15}" text-anchor="middle" font-size="12" font-weight="800" font-family="var(--font-mono)" fill="var(--amber)">b${selJ + 1}=${biasVal >= 0 ? '+' + biasVal : biasVal}</text>
+      `);
+      p.push(`</g>`);
+
+      // Step 4 & 5: Split Hidden Neurons + Final Output Box
+      const opNeuron = (state.focusStep === 0 || state.focusStep === 4 || state.focusStep === 5) ? 1 : 0.3;
+      p.push(`<g opacity="${opNeuron}">`);
+      outY.forEach((oy, j) => {
+        const isSel = j === selJ;
+        const zVal = L.Z[nIdx][j];
+        const aVal = L.Hout[nIdx][j];
+        const stroke = isSel ? 'var(--emerald)' : 'var(--border-strong)';
+        const sw = isSel ? 2.8 : 1.5;
+        const op = isSel ? 1 : 0.62;
+        const leftOp = state.focusStep === 5 ? 0.45 : 1;
+        const rightOp = state.focusStep === 4 ? 0.45 : 1;
+
+        p.push(`
+          <g class="svg-neuron" data-j="${j}" opacity="${op}">
+            <rect x="${outX - 44}" y="${oy - 32}" width="92" height="64" rx="30" fill="var(--bg-card-solid)" stroke="${stroke}" stroke-width="${sw}" />
+            <line x1="${outX + 2}" y1="${oy - 31}" x2="${outX + 2}" y2="${oy + 31}" stroke="${stroke}" stroke-width="1.4" stroke-dasharray="3 2" />
+            <g opacity="${leftOp}">
+              <text x="${outX - 20}" y="${oy - 8}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--text-muted)">Σ</text>
+              <text x="${outX - 20}" y="${oy + 13}" text-anchor="middle" font-size="14" font-weight="700" font-family="var(--font-mono)" fill="var(--text-primary)">${zVal}</text>
+            </g>
+            <g opacity="${rightOp}">
+              <text x="${outX + 25}" y="${oy - 8}" text-anchor="middle" font-size="11.5" font-weight="700" fill="var(--emerald)">ReLU</text>
+              <text x="${outX + 25}" y="${oy + 13}" text-anchor="middle" font-size="15" font-weight="800" font-family="var(--font-mono)" fill="var(--emerald)">${aVal}</text>
+            </g>
+            <text x="${outX + 46}" y="${oy - 37}" text-anchor="end" font-size="12" font-weight="${isSel ? '700' : '500'}" fill="${isSel ? 'var(--emerald)' : 'var(--text-muted)'}">${L.outLabels[j]} ${isSel ? '★' : '(点我)'}</text>
+          </g>
+        `);
+
+        p.push(`<path d="M ${outX + 48} ${oy} C ${outX + 76} ${oy}, ${outX + 76} 200, 822 200" fill="none" stroke="${isSel ? 'var(--emerald)' : 'var(--text-muted)'}" stroke-width="${isSel ? 2.4 : 1.3}" opacity="${isSel ? 1 : 0.3}" />`);
+      });
+
+      p.push(`<text x="${outX + 2}" y="368" text-anchor="middle" font-size="12" font-weight="600" fill="var(--text-muted)">隐藏神经元 (左半Σ求和，右半ReLU)</text>`);
+      p.push(`</g>`);
+
+      // Final Output Box (Step 5)
+      const outVec = L.Hout[nIdx];
+      p.push(`<g opacity="${stepDim(5)}">`);
+      p.push(`
+        <rect x="824" y="152" width="108" height="96" rx="12" fill="var(--bg-card-solid)" stroke="var(--amber)" stroke-width="2.4" />
+        <text x="878" y="178" text-anchor="middle" font-size="12" font-weight="700" fill="var(--amber)">节点 ${nName} 输出</text>
+        <text x="878" y="204" text-anchor="middle" font-size="14.5" font-weight="800" font-family="var(--font-mono)" fill="var(--text-primary)">[${outVec.join(', ')}]</text>
+        <text x="878" y="229" text-anchor="middle" font-size="11.5" fill="var(--text-muted)">存入 ${L.outName} 第${nIdx + 1}行</text>
+      `);
+      p.push(`</g>`);
+
+      svg.innerHTML = p.join('');
+
+      svg.querySelectorAll('.svg-node').forEach(el => {
+        el.addEventListener('click', () => {
+          stopAutoPlay();
+          state.nodeIdx = Number(el.dataset.idx);
+          renderAll();
+        });
+      });
+      svg.querySelectorAll('.svg-neuron').forEach(el => {
+        el.addEventListener('click', () => {
+          stopAutoPlay();
+          state.neuronIdx = Number(el.dataset.j);
+          renderAll();
+        });
+      });
+    }
+
+    function renderDetails(data) {
+      const L = data[state.layer];
+      const nIdx = state.nodeIdx;
+      const nName = NODE_NAMES[nIdx];
+      const selJ = state.neuronIdx;
+      const activeNbrs = data.adj[nIdx].map((v, i) => v === 1 ? i : -1).filter(i => i >= 0);
+      const isGCN = state.mode === 'gcn';
+
+      // Contextual tip
+      const tipBanner = document.getElementById('tip-banner');
+      const tipText = document.getElementById('tip-text');
+      if (!isGCN) {
+        tipBanner.classList.remove('hidden');
+        tipText.innerHTML = `<strong>当前为传统 MLP 模式：</strong>已关闭左乘 A，完全忽略图连边，节点 ${nName} 只拿自己的特征直接进右侧神经网络。切回 <strong>图网络 GCN</strong> 对比看差别！`;
+      } else if (state.layer === 2 && (nIdx === 0 || nIdx === 2)) {
+        tipBanner.classList.remove('hidden');
+        const farNode = nIdx === 0 ? 'C' : 'A';
+        tipText.innerHTML = `<strong>第 2 层的“传话接力”奥秘：</strong>节点 ${nName} 在第 2 层依然只找 1 跳邻居 B，但 B 现在的特征 <code class="mono">[${L.Hin[1].join(', ')}]</code> 已经在第 1 层吸收了节点 ${farNode} 的信息！所以 ${nName} 隔空拿到了 2 跳外 ${farNode} 的消息！`;
+      } else {
+        tipBanner.classList.add('hidden');
+      }
+
+      // Step 1 detail
+      document.getElementById('mp-heading').textContent = isGCN
+        ? `第一步：消息传递（左乘 A）+ 拆包`
+        : `第一步：跳过邻居聚合（传统 MLP）`;
+      document.getElementById('mp-desc').textContent = isGCN
+        ? `邻接矩阵 A 第 ${nIdx + 1} 行是 [${A_MAT[nIdx].join(', ')}]，为 1 的位置是 ${activeNbrs.map(i => '节点' + NODE_NAMES[i]).join('、')}。把它们在 ${L.inName} 里的特征逐维相加，再把得到的 ${L.M[nIdx].length} 个数分别填进右侧输入圆圈：`
+        : `传统 MLP 不看图连边，直接拿节点 ${nName} 自己的特征 [${L.Hin[nIdx].join(', ')}] 拆包填进右侧输入圆圈：`;
+
+      const vecLines = activeNbrs.map(i => `  节点 ${NODE_NAMES[i]}: [${L.Hin[i].join(', ')}]`).join('\n');
+      const unpackStr = L.M[nIdx].map((v, i) => `${L.inLabels[i]}=${v}`).join('，');
+      document.getElementById('mp-math').innerHTML = `
+        <pre style="margin:0;color:var(--text-secondary);white-space:pre-wrap;">${vecLines}</pre>
+        <div class="math-divider" style="color:var(--cyan);font-weight:700;">
+          ⇒ 汇总向量 = [${L.M[nIdx].join(', ')}]
+        </div>
+        <div style="color:var(--text-muted);font-size:12px;">
+          拆包送入神经元：${unpackStr}
+        </div>
+      `;
+
+      // Step 2 detail
+      const pills = document.getElementById('neuron-pills');
+      pills.innerHTML = L.outLabels.map((lbl, j) => `
+        <button type="button" data-j="${j}" class="pill-btn emerald ${j === selJ ? 'active' : ''}">${lbl}</button>
+      `).join('');
+      pills.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          stopAutoPlay();
+          state.neuronIdx = Number(btn.dataset.j);
+          renderAll();
+        });
+      });
+
+      const mVec = L.M[nIdx];
+      const terms = mVec.map((mv, i) => `${fmt(mv)}×w${i + 1}${selJ + 1}(${L.W[i][selJ]})`);
+      const prods = mVec.map((mv, i) => fmt(mv * L.W[i][selJ])).join(' + ');
+      const bVal = L.B[selJ];
+      const zVal = L.Z[nIdx][selJ];
+      const aVal = L.Hout[nIdx][selJ];
+
+      document.getElementById('neuron-heading').textContent = `第二步：神经元【${L.outLabels[selJ]}】内部手算`;
+      document.getElementById('neuron-math').innerHTML = `
+        <div style="color:var(--text-muted);">① 左半圆 Σ（乘权重 W + 加偏置 b）：</div>
+        <div>z = ${terms.join(' + ')} + <span style="color:var(--amber);font-weight:700;">b${selJ + 1}(${bVal})</span></div>
+        <div>&nbsp;&nbsp;= ${prods} + ${fmt(bVal)} = <strong style="color:var(--cyan);">${zVal}</strong></div>
+        <div class="math-divider" style="color:var(--text-muted);">② 右半圆 ReLU 激活函数（负数拍扁成 0）：</div>
+        <div style="color:var(--emerald);font-weight:800;">输出 = ReLU(${zVal}) = max(0, ${zVal}) = ${aVal}</div>
+      `;
+
+      document.getElementById('relu-note').textContent = zVal < 0
+        ? `⚡ 激活函数生效！加权和 z = ${zVal} 是负数，被 ReLU 直接拍扁成了 0！`
+        : (zVal === 0
+            ? `z = 0，经 ReLU 后输出 0。`
+            : `✅ 加权和 z = ${zVal} > 0，经 ReLU 后原样通过，输出 ${aVal}。`);
+    }
+
+    function makeMatHTML(title, mat, rowLabels, hlRow, hlCol, hlCell) {
+      const rows = mat.map((row, r) => {
+        const rLbl = rowLabels ? `<td class="mat-rlbl">${rowLabels[r]}</td>` : '';
+        const cells = row.map((v, c) => {
+          let cls = 'mat-cell';
+          if (hlCell && hlCell[0] === r && hlCell[1] === c) cls += ' hl-cell';
+          else if (hlRow === r) cls += ' hl-row';
+          else if (hlCol === c) cls += ' hl-col';
+          return `<td class="${cls}">${v}</td>`;
+        }).join('');
+        return `<tr>${rLbl}${cells}</tr>`;
+      }).join('');
+      return `
+        <div class="mat-block">
+          <span class="mat-title">${title}</span>
+          <div class="mat-box"><table class="mat-table">${rows}</table></div>
+        </div>
+      `;
+    }
+
+    function renderMatrices(data) {
+      const L = data[state.layer];
+      const nIdx = state.nodeIdx;
+      const selJ = state.neuronIdx;
+      const isGCN = state.mode === 'gcn';
+
+      document.getElementById('formula-bar').textContent = isGCN
+        ? `${L.outName} = ReLU(  A  ×  ${L.inName}  ×  ${L.wName}  +  ${L.bName}  )`
+        : `${L.outName} = ReLU(  ${L.inName}  ×  ${L.wName}  +  ${L.bName}  )   [传统 MLP，无邻接矩阵 A]`;
+
+      const adjBlock = isGCN
+        ? `${makeMatHTML('邻接矩阵 A (3×3)', A_MAT, NODE_NAMES, nIdx, null, null)}<span class="op-sym">×</span>`
+        : '';
+
+      document.getElementById('matrix-container').innerHTML = `
+        <div class="matrix-row-flex">
+          ${adjBlock}
+          ${makeMatHTML(`输入 ${L.inName}`, L.Hin, NODE_NAMES, isGCN ? null : nIdx, null, null)}
+          <span class="op-sym">×</span>
+          ${makeMatHTML(`权重 ${L.wName} (可训练)`, L.W, null, null, selJ, null)}
+          <span class="op-sym">+</span>
+          ${makeMatHTML(`偏置 ${L.bName}`, [L.B], null, null, selJ, null)}
+          <span class="op-sym" style="color:var(--emerald);font-size:13px;">─ReLU→</span>
+          ${makeMatHTML(`输出 ${L.outName}`, L.Hout, NODE_NAMES, nIdx, null, [nIdx, selJ])}
+        </div>
+      `;
+    }
+
+    function renderControls() {
+      document.getElementById('mode-gcn').classList.toggle('active', state.mode === 'gcn');
+      document.getElementById('mode-mlp').classList.toggle('active', state.mode === 'mlp');
+      document.getElementById('layer-1').classList.toggle('active', state.layer === 1);
+      document.getElementById('layer-2').classList.toggle('active', state.layer === 2);
+
+      document.querySelectorAll('.node-btn').forEach((b, i) => {
+        b.classList.toggle('active', i === state.nodeIdx);
+      });
+      document.querySelectorAll('.step-chip').forEach(chip => {
+        chip.classList.toggle('active', Number(chip.dataset.step) === state.focusStep);
+      });
+
+      const playBtn = document.getElementById('btn-autoplay');
+      playBtn.classList.toggle('playing', Boolean(state.timer));
+      playBtn.textContent = state.timer ? '⏸ 停止演示' : '▶ 逐步高亮演示';
+    }
+
+    function notifyEmbedHeight() {
+      if (document.documentElement.getAttribute('data-embed') === '1' && window.parent !== window) {
+        const h = document.getElementById('app-root').scrollHeight + 18;
+        window.parent.postMessage({ type: 'gnn-mlp-height', height: h }, '*');
+      }
+    }
+
+    function renderAll() {
+      const data = computeAll();
+      renderControls();
+      renderSVG(data);
+      renderDetails(data);
+      renderMatrices(data);
+      requestAnimationFrame(notifyEmbedHeight);
+    }
+
+    function stopAutoPlay() {
+      if (state.timer) {
+        clearInterval(state.timer);
+        state.timer = null;
+      }
+    }
+
+    function toggleAutoPlay() {
+      if (state.timer) {
+        stopAutoPlay();
+        state.focusStep = 0;
+        renderAll();
+        return;
+      }
+      state.focusStep = 1;
+      renderAll();
+      state.timer = setInterval(() => {
+        state.focusStep++;
+        if (state.focusStep > 5) {
+          stopAutoPlay();
+          state.focusStep = 0;
+        }
+        renderAll();
+      }, 1500);
+    }
+
+    function randInt(min, max) {
+      return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    // Event bindings
+    document.getElementById('mode-gcn').addEventListener('click', () => { stopAutoPlay(); state.mode = 'gcn'; renderAll(); });
+    document.getElementById('mode-mlp').addEventListener('click', () => { stopAutoPlay(); state.mode = 'mlp'; renderAll(); });
+    document.getElementById('layer-1').addEventListener('click', () => { stopAutoPlay(); state.layer = 1; state.neuronIdx = 0; renderAll(); });
+    document.getElementById('layer-2').addEventListener('click', () => { stopAutoPlay(); state.layer = 2; state.neuronIdx = 0; renderAll(); });
+
+    document.querySelectorAll('.node-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        stopAutoPlay();
+        state.nodeIdx = Number(btn.dataset.idx);
+        renderAll();
+      });
+    });
+
+    document.querySelectorAll('.step-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        stopAutoPlay();
+        state.focusStep = Number(chip.dataset.step);
+        renderAll();
+      });
+    });
+
+    document.getElementById('btn-autoplay').addEventListener('click', toggleAutoPlay);
+
+    document.getElementById('btn-shuffle').addEventListener('click', () => {
+      stopAutoPlay();
+      params.W1 = params.W1.map(r => r.map(() => randInt(-2, 2)));
+      params.B1 = params.B1.map(() => randInt(-2, 2));
+      params.W2 = params.W2.map(r => r.map(() => randInt(-2, 2)));
+      params.B2 = params.B2.map(() => randInt(-2, 2));
+      renderAll();
+    });
+
+    document.getElementById('btn-reset').addEventListener('click', () => {
+      stopAutoPlay();
+      params = JSON.parse(JSON.stringify(DEFAULT_PARAMS));
+      state.mode = 'gcn';
+      state.layer = 1;
+      state.nodeIdx = 0;
+      state.neuronIdx = 0;
+      state.focusStep = 0;
+      renderAll();
+    });
+
+    // Theme toggle (standalone) + postMessage sync (embedded)
+    const themeBtn = document.getElementById('theme-toggle');
+    function updateThemeBtnLabel() {
+      const cur = document.documentElement.getAttribute('data-theme');
+      themeBtn.textContent = cur === 'light' ? '🌙 切换深夜星图' : '☀️ 切换晴朗白昼';
+    }
+    themeBtn.addEventListener('click', () => {
+      const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('zblog-theme', next); } catch (e) {}
+      updateThemeBtnLabel();
+    });
+    window.addEventListener('message', (e) => {
+      if (e.data && e.data.type === 'zblog-theme' && (e.data.theme === 'light' || e.data.theme === 'dark')) {
+        document.documentElement.setAttribute('data-theme', e.data.theme);
+        updateThemeBtnLabel();
+      }
+    });
+    window.addEventListener('resize', notifyEmbedHeight);
+
+    updateThemeBtnLabel();
+    renderAll();
+  </script>
+</body>
+</html>

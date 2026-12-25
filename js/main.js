@@ -2812,10 +2812,28 @@
       gnnEncoderController = Z.gnnEncoder.init();
     }
 
-    // Wire Dual-Mode GNN Lab Tabs (Encoder X-Ray <-> Macro Diffusion Sandbox)
+    // Wire Tri-Mode GNN Lab Tabs (Encoder X-Ray <-> GNN vs MLP Guide <-> Macro Diffusion Sandbox)
     var gnnModeTabs = document.querySelectorAll("#gnn-mode-tabs .gnn-mode-tab");
     var encoderPanel = document.getElementById("gnn-encoder-panel");
+    var mlpPanel = document.getElementById("gnn-mlp-panel");
     var sandboxPanel = document.getElementById("gnn-sandbox-panel");
+    var mlpIframe = document.getElementById("gnn-mlp-iframe");
+
+    function syncMlpIframeTheme() {
+      if (mlpIframe && mlpIframe.contentWindow) {
+        mlpIframe.contentWindow.postMessage({ type: "zblog-theme", theme: state.theme }, "*");
+      }
+    }
+    if (mlpIframe) {
+      mlpIframe.addEventListener("load", syncMlpIframeTheme);
+    }
+    window.addEventListener("zblog:themechange", syncMlpIframeTheme);
+    window.addEventListener("message", function (e) {
+      if (mlpIframe && e.data && e.data.type === "gnn-mlp-height" && typeof e.data.height === "number") {
+        mlpIframe.style.height = Math.max(820, Math.ceil(e.data.height)) + "px";
+      }
+    });
+
     gnnModeTabs.forEach(function (tab) {
       tab.addEventListener("click", function () {
         var target = tab.getAttribute("data-tab");
@@ -2825,11 +2843,14 @@
           t.setAttribute("aria-selected", String(isAct));
         });
         if (encoderPanel) encoderPanel.hidden = target !== "encoder";
+        if (mlpPanel) mlpPanel.hidden = target !== "mlp-guide";
         if (sandboxPanel) sandboxPanel.hidden = target !== "sandbox";
         if (Z.audio) Z.audio.playClick();
         requestAnimationFrame(function () {
           if (target === "encoder" && gnnEncoderController && gnnEncoderController.resize) {
             gnnEncoderController.resize();
+          } else if (target === "mlp-guide") {
+            syncMlpIframeTheme();
           } else {
             window.dispatchEvent(new Event("resize"));
           }
